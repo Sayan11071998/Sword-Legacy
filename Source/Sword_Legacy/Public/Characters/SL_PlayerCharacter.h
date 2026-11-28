@@ -1,10 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameplayTagContainer.h"
+#include "Cameras/SL_CameraTypes.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "GameplayTagContainer.h"
+#include "Interfaces/SL_AnimNotifyTagReceiverInterface.h"
 #include "SL_PlayerCharacter.generated.h"
 
+class UGameplayCameraComponent;
 class UInputAction;
 class USL_PlayerUIComponent;
 struct FInputActionValue;
@@ -13,8 +16,10 @@ class UCameraComponent;
 class USpringArmComponent;
 class USL_PlayerCombatComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSL_OnCameraActionStatesChanged);
+
 UCLASS()
-class SWORD_LEGACY_API ASL_PlayerCharacter : public ASL_BaseCharacter
+class SWORD_LEGACY_API ASL_PlayerCharacter : public ASL_BaseCharacter, public ISL_AnimNotifyTagReceiverInterface
 {
 	GENERATED_BODY()
 	
@@ -32,6 +37,21 @@ public:
 
 	void ApplyCameraDistanceMultiplier(float InMultiplier);
 
+	
+
+	void AddCameraActionState(const FGameplayTag& InActionState);
+	void RemoveCameraActionState(const FGameplayTag& InActionState);
+
+	void SetFixedCombatCamera(const FVector& CameraLocation, const FVector& LookAtLocation);
+	void ClearFixedCombatCamera();
+	bool HasFixedCombatCamera() const { return bHasFixedCombatCamera; }
+	const FTransform& GetFixedCombatCameraTransform() const { return FixedCombatCameraTransform; }
+
+	const FGameplayTagContainer& GetCameraActionStates() const { return ActionStates; }
+
+	virtual void OnAnimNotifyAddGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags) override;
+	virtual void OnAnimNotifyRemoveGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags) override;
+
 	int32 GetMeleeComboCount() const { return MeleeComboCount; }
 
 	void SetMeleeComboCount(int32 InComboCount) { MeleeComboCount = InComboCount; }
@@ -46,6 +66,12 @@ public:
 	virtual TObjectPtr<USL_PawnUIComponent> GetPawnUIComponent() const override;
 	virtual TObjectPtr<USL_PlayerUIComponent> GetPlayerUIComponent() const override;
 	// ~ End ISL_PawnUIInterface Interface
+
+	UPROPERTY(BlueprintAssignable, Category = "Camera")
+	FSL_OnCameraActionStatesChanged OnCameraActionStatesChanged;
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	FSL_CameraChooserContext MakeCameraChooserContext() const;
 	
 private:
 #pragma region Components
@@ -55,12 +81,22 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UCameraComponent> FollowCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UGameplayCameraComponent> GameplayCamera;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
+	FGameplayTagContainer ActionStates;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USL_PlayerCombatComponent> PlayerCombatComponent;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USL_PlayerUIComponent> PlayerUIComponent;
+
+	bool bHasFixedCombatCamera = false;
+
+	FTransform FixedCombatCameraTransform = FTransform::Identity;
 	
 #pragma endregion
 	

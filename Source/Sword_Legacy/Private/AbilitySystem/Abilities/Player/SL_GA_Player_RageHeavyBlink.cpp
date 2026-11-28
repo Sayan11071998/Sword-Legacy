@@ -52,6 +52,12 @@ void USL_GA_Player_RageHeavyBlink::EndAbility(const FGameplayAbilitySpecHandle H
 
 	RestoreBlinkBody();
 
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->ClearFixedCombatCamera();
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavyBlink);
+	}
+
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -86,15 +92,45 @@ void USL_GA_Player_RageHeavyBlink::ResolveHeavyAttackDamage()
 	}
 }
 
+void USL_GA_Player_RageHeavyBlink::PlaceFixedCombatCamera(ASL_PlayerCharacter* Player, AActor* Target)
+{
+	if (!Player || !Target) return;
+
+	FVector Direction = Target->GetActorLocation() - Player->GetActorLocation();
+	Direction.Z = 0.f;
+	Direction = Direction.GetSafeNormal();
+	
+	if (Direction.IsNearlyZero())
+	{
+		Direction = Player->GetActorForwardVector().GetSafeNormal2D();
+	}
+
+	if (Direction.IsNearlyZero())
+	{
+		Direction = FVector::ForwardVector;
+	}
+
+	const FVector Side = FVector::CrossProduct(FVector::UpVector, Direction).GetSafeNormal();
+	const FVector EnemyLocation = Target->GetActorLocation();
+	const FVector CameraLocation = EnemyLocation + Side * FixedCameraSideDistance + FVector(0.f, 0.f, FixedCameraHeight);
+	const FVector LookAtLocation = EnemyLocation + FVector(0.f, 0.f, FixedCameraLookHeight);
+	
+	Player->SetFixedCombatCamera(CameraLocation, LookAtLocation);
+}
+
 void USL_GA_Player_RageHeavyBlink::BeginBlinkChain()
 {
 	ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo();
 
-	if (!Player || !FindBlinkTarget())
+	AActor* OpeningTarget = FindBlinkTarget();
+
+	if (!Player || !OpeningTarget)
 	{
 		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
 		return;
 	}
+
+	PlaceFixedCombatCamera(Player, OpeningTarget);
 
 	BlinkPassIndex = 0;
 	BlinkTarget = nullptr;
@@ -122,6 +158,8 @@ void USL_GA_Player_RageHeavyBlink::BeginBlinkChain()
 	}
 
 	bBlinkBodyAltered = true;
+
+	Player->AddCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavyBlink);
 
 	SetBlinkHidden(true);
 
