@@ -67,6 +67,12 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Active, "Player.Status.Rage.Active");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Full, "Player.Status.Rage.Full");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_None, "Player.Status.Rage.None");
+
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Attacking, "Player.ActionState.Attacking");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Dodging, "Player.ActionState.Dodging");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Parrying, "Player.ActionState.Parrying");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_LockOn, "Player.ActionState.LockOn");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavyBlink, "Player.ActionState.RageHeavyBlink");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light, "Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy, "Player.SetByCaller.AttackType.Heavy");
