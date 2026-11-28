@@ -3,7 +3,9 @@
 #include "Characters/SL_PlayerCharacter.h"
 #include "Core/CameraEvaluationContext.h"
 #include "Core/CameraRigAsset.h"
+#include "Core/CameraRigTransition.h"
 #include "Logging/TokenizedMessage.h"
+#include "Nodes/Blends/SmoothBlendCameraNode.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(SL_ActionStateCameraDirector)
 
@@ -15,6 +17,9 @@ namespace UE::Cameras
 class FSL_ActionStateCameraDirectorEvaluator : public FCameraDirectorEvaluator
 {
 	UE_DECLARE_CAMERA_DIRECTOR_EVALUATOR(SWORD_LEGACY_API, FSL_ActionStateCameraDirectorEvaluator)
+
+private:
+	TObjectPtr<const UCameraRigAsset> ActiveRig;
 
 protected:
 	virtual void OnRun(const FCameraDirectorEvaluationParams& Params, FCameraDirectorEvaluationResult& OutResult) override
@@ -45,10 +50,20 @@ protected:
 			}
 		}
 
-		if (RigToRun)
+		if (!RigToRun) return;
+
+		USL_ActionStateCameraDirector* MutableDirector = const_cast<USL_ActionStateCameraDirector*>(Director);
+		MutableDirector->EnsureRigTransition();
+
+		FCameraRigActivationDeactivationRequest Request(Context, RigToRun);
+
+		if (ActiveRig && ActiveRig != RigToRun && Director->RigBlendTime > 0.f)
 		{
-			OutResult.Add(Context, RigToRun);
+			Request.TransitionOverride = Director->GetRigTransition();
 		}
+
+		ActiveRig = RigToRun;
+		OutResult.Requests.Add(Request);
 	}
 };
 
@@ -64,6 +79,25 @@ FCameraDirectorEvaluatorPtr USL_ActionStateCameraDirector::OnBuildEvaluator(FCam
 	using namespace UE::Cameras;
 
 	return Builder.BuildEvaluator<FSL_ActionStateCameraDirectorEvaluator>();
+}
+
+void USL_ActionStateCameraDirector::EnsureRigTransition()
+{
+	if (!RigTransition)
+	{
+		RigTransition = NewObject<UCameraRigTransition>(this);
+	}
+
+	USmoothBlendCameraNode* BlendNode = Cast<USmoothBlendCameraNode>(RigTransition->Blend);
+
+	if (!BlendNode)
+	{
+		BlendNode = NewObject<USmoothBlendCameraNode>(RigTransition);
+		BlendNode->SetCameraBlendType(ESmoothCameraBlendType::SmoothStep);
+		RigTransition->Blend = BlendNode;
+	}
+
+	BlendNode->SetDefaultBlendTime(RigBlendTime);
 }
 
 void USL_ActionStateCameraDirector::OnBuildCameraDirector(UE::Cameras::FCameraBuildLog& BuildLog)

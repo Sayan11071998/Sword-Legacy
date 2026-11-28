@@ -5,6 +5,7 @@
 #include "SL_ActionStateCameraDirector.generated.h"
 
 class UCameraRigAsset;
+class UCameraRigTransition;
 
 USTRUCT(BlueprintType)
 struct FSL_CameraRigByActionState
@@ -26,6 +27,9 @@ class SWORD_LEGACY_API USL_ActionStateCameraDirector : public UCameraDirector
 public:
 	USL_ActionStateCameraDirector(const FObjectInitializer& ObjectInitializer);
 
+	void EnsureRigTransition();
+	const UCameraRigTransition* GetRigTransition() const { return RigTransition; }
+
 protected:
 	virtual FCameraDirectorEvaluatorPtr OnBuildEvaluator(FCameraDirectorEvaluatorBuilder& Builder) const override;
 	virtual void OnBuildCameraDirector(UE::Cameras::FCameraBuildLog& BuildLog) override;
@@ -37,4 +41,11 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
 	TArray<FSL_CameraRigByActionState> ActionStateRigs;
+
+	UPROPERTY(EditAnywhere, Category = "Camera", meta = (ClampMin = "0"))
+	float RigBlendTime = 0.4f;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UCameraRigTransition> RigTransition;
 };
