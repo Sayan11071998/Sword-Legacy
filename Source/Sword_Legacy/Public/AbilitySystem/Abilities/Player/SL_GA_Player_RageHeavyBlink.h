@@ -66,18 +66,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink", meta = (ClampMin = "1"))
 	int32 RageComboCount = 1;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink|Camera", meta = (ClampMin = "0"))
-	float FixedCameraSideDistance = 480.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink|Camera", meta = (ClampMin = "0"))
-	float FixedCameraHeight = 160.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink|Camera", meta = (ClampMin = "0"))
-	float FixedCameraLookHeight = 70.f;
-
 private:
 	void BeginBlinkChain();
-	void PlaceFixedCombatCamera(ASL_PlayerCharacter* Player, AActor* Target);
+	void PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player);
 	void BeginBlinkPass();
 	void TravelBlinkPass();
 	void FinishBlinkChain();

@@ -28,12 +28,15 @@ protected:
 		
 		if (!Player || !Player->HasFixedCombatCamera()) return;
 
+		const USL_FixedCombatCameraNode* FixedNode = GetCameraNodeAs<USL_FixedCombatCameraNode>();
 		const FTransform& FixedTransform = Player->GetFixedCombatCameraTransform();
-		
+		const FQuat FixedRotation = FixedTransform.GetRotation();
+		const FVector OffsetLocation = FixedTransform.GetLocation() + FixedRotation.RotateVector(FixedNode->LocationOffset);
+		const FQuat OffsetRotation = FixedRotation * FixedNode->RotationOffset.Quaternion();
+
 		FTransform3d CameraTransform = OutResult.CameraPose.GetTransform();
-		
-		CameraTransform.SetLocation(FVector3d(FixedTransform.GetLocation()));
-		CameraTransform.SetRotation(FQuat4d(FixedTransform.GetRotation()));
+		CameraTransform.SetLocation(FVector3d(OffsetLocation));
+		CameraTransform.SetRotation(FQuat4d(OffsetRotation));
 		
 		OutResult.CameraPose.SetTransform(CameraTransform);
 	}

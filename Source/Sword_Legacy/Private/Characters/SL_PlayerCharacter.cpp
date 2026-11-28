@@ -3,6 +3,7 @@
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/GameplayCameraComponent.h"
@@ -165,6 +166,17 @@ void ASL_PlayerCharacter::SetFixedCombatCamera(const FVector& CameraLocation, co
 	const FRotator CameraRotation = (LookAtLocation - CameraLocation).Rotation();
 
 	FixedCombatCameraTransform = FTransform(CameraRotation, CameraLocation);
+	bHasFixedCombatCamera = true;
+}
+
+void ASL_PlayerCharacter::CaptureFixedCombatCamera()
+{
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	APlayerCameraManager* CameraManager = PlayerController ? PlayerController->PlayerCameraManager : nullptr;
+
+	if (!CameraManager) return;
+
+	FixedCombatCameraTransform = FTransform(CameraManager->GetCameraRotation(), CameraManager->GetCameraLocation());
 	bHasFixedCombatCamera = true;
 }
 

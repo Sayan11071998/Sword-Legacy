@@ -43,6 +43,7 @@ public:
 	void RemoveCameraActionState(const FGameplayTag& InActionState);
 
 	void SetFixedCombatCamera(const FVector& CameraLocation, const FVector& LookAtLocation);
+	void CaptureFixedCombatCamera();
 	void ClearFixedCombatCamera();
 	bool HasFixedCombatCamera() const { return bHasFixedCombatCamera; }
 	const FTransform& GetFixedCombatCameraTransform() const { return FixedCombatCameraTransform; }

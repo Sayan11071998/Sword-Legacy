@@ -8,6 +8,14 @@ class SWORD_LEGACY_API USL_FixedCombatCameraNode : public UCameraNode
 {
 	GENERATED_BODY()
 
+public:
+	// X moves along the camera view. Negative pulls back. Y moves right. Z moves up.
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	FVector LocationOffset = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	FRotator RotationOffset = FRotator::ZeroRotator;
+
 protected:
 	// ~ Begin UCameraNode Interface
 	virtual FCameraNodeEvaluatorPtr OnBuildEvaluator(FCameraNodeEvaluatorBuilder& Builder) const override;
