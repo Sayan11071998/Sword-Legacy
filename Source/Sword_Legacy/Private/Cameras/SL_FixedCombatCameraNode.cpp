@@ -1,0 +1,51 @@
+#include "Cameras/SL_FixedCombatCameraNode.h"
+#include "Characters/SL_PlayerCharacter.h"
+#include "Core/CameraEvaluationContext.h"
+#include "Core/CameraNodeEvaluator.h"
+#include "Core/CameraPose.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(SL_FixedCombatCameraNode)
+
+namespace UE::Cameras
+{
+
+class FSL_FixedCombatCameraNodeEvaluator : public FCameraNodeEvaluator
+{
+	UE_DECLARE_CAMERA_NODE_EVALUATOR(SWORD_LEGACY_API, FSL_FixedCombatCameraNodeEvaluator)
+
+protected:
+	virtual void OnInitialize(const FCameraNodeEvaluatorInitializeParams& Params, FCameraNodeEvaluationResult& OutResult) override
+	{
+		SetNodeEvaluatorFlags(ECameraNodeEvaluatorFlags::None);
+	}
+
+	virtual void OnRun(const FCameraNodeEvaluationParams& Params, FCameraNodeEvaluationResult& OutResult) override
+	{
+		UObject* Owner = Params.EvaluationContext ? Params.EvaluationContext->GetOwner() : nullptr;
+
+		const UActorComponent* OwnerComponent = Cast<UActorComponent>(Owner);
+		const ASL_PlayerCharacter* Player = Cast<ASL_PlayerCharacter>(OwnerComponent ? OwnerComponent->GetOwner() : Owner);
+		
+		if (!Player || !Player->HasFixedCombatCamera()) return;
+
+		const FTransform& FixedTransform = Player->GetFixedCombatCameraTransform();
+		
+		FTransform3d CameraTransform = OutResult.CameraPose.GetTransform();
+		
+		CameraTransform.SetLocation(FVector3d(FixedTransform.GetLocation()));
+		CameraTransform.SetRotation(FQuat4d(FixedTransform.GetRotation()));
+		
+		OutResult.CameraPose.SetTransform(CameraTransform);
+	}
+};
+
+UE_DEFINE_CAMERA_NODE_EVALUATOR(FSL_FixedCombatCameraNodeEvaluator)
+
+}
+
+FCameraNodeEvaluatorPtr USL_FixedCombatCameraNode::OnBuildEvaluator(FCameraNodeEvaluatorBuilder& Builder) const
+{
+	using namespace UE::Cameras;
+
+	return Builder.BuildEvaluator<FSL_FixedCombatCameraNodeEvaluator>();
+}
