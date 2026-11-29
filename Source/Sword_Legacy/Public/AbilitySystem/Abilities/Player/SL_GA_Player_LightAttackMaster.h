@@ -63,4 +63,8 @@ private:
 	void OnMeleeHitEventReceived(FGameplayEventData Payload);
 
 	int32 UsedComboCount = 1;
+
+public:
+	FORCEINLINE TSubclassOf<UGameplayEffect> GetDamageEffectClass() const { return DamageEffectClass; }
+	FORCEINLINE FGameplayTag GetWeaponHitSoundGameplayCueTag() const { return WeaponHitSoundGameplayCueTag; }
 };
