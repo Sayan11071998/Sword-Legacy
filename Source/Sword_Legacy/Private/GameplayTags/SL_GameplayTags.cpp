@@ -37,6 +37,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Light_Katana, "Player.Ability.Attack.Light.Katana");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Heavy_Katana, "Player.Ability.Attack.Heavy.Katana");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_RageHeavyBlink, "Player.Ability.RageHeavyBlink");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_RageHeavenlyStrike, "Player.Ability.RageHeavenlyStrike");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_SpecialWeaponAbility_Light, "Player.Ability.SpecialWeaponAbility.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_SpecialWeaponAbility_Heavy, "Player.Ability.SpecialWeaponAbility.Heavy");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Pickup_Stones, "Player.Ability.Pickup.Stones");
@@ -73,6 +74,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Parrying, "Player.ActionState.Parrying");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_LockOn, "Player.ActionState.LockOn");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavyBlink, "Player.ActionState.RageHeavyBlink");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavenlyStrike, "Player.ActionState.RageHeavenlyStrike");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light, "Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy, "Player.SetByCaller.AttackType.Heavy");
