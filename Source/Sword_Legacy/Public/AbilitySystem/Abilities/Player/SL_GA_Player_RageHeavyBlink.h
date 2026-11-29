@@ -7,8 +7,8 @@
 
 class AActor;
 class ASL_PlayerCharacter;
-class UAnimMontage;
 class UGameplayEffect;
+class UNiagaraSystem;
 
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Player_RageHeavyBlink : public USL_PlayerGameplayAbility
@@ -37,7 +37,7 @@ protected:
 	// ~ End UGameplayAbility Interface
 
 	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink")
-	TObjectPtr<UAnimMontage> BlinkPassMontage;
+	TObjectPtr<UNiagaraSystem> LightningStrikeFX;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Rage Heavy Blink", meta = (ClampMin = "1"))
 	int32 BlinkPassCount = 4;
@@ -74,7 +74,8 @@ private:
 	void FinishBlinkChain();
 	void SetBlinkHidden(bool bHidden);
 	void RestoreBlinkBody();
-	void ApplyBlinkDamage(AActor* Target);
+	void ApplyBlinkDamage(TObjectPtr<AActor> Target);
+	void PlayLightningStrike(TObjectPtr<AActor> Target);
 	void ResolveHeavyAttackDamage();
 	
 	TObjectPtr<AActor> FindBlinkTarget();

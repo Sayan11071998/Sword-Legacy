@@ -12,6 +12,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Items/Weapons/SL_PlayerWeapon.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
@@ -212,19 +215,6 @@ void USL_GA_Player_RageHeavyBlink::BeginBlinkPass()
 
 	Player->SetActorLocation(BlinkPassStart, false);
 	Player->SetActorRotation(FRotator(0.f, PassDirection.Rotation().Yaw, 0.f));
-	
-	SetBlinkHidden(false);
-
-	if (BlinkPassMontage)
-	{
-		if (USkeletalMeshComponent* CharacterMesh = Player->GetMesh())
-		{
-			if (UAnimInstance* AnimInstance = CharacterMesh->GetAnimInstance())
-			{
-				AnimInstance->Montage_Play(BlinkPassMontage, 1.5f);
-			}
-		}
-	}
 
 	bBlinkDamageApplied = false;
 	BlinkTravelAlpha = 0.f;
@@ -260,7 +250,9 @@ void USL_GA_Player_RageHeavyBlink::TravelBlinkPass()
 	if (!bBlinkDamageApplied && BlinkTravelAlpha >= 0.45f)
 	{
 		bBlinkDamageApplied = true;
-		ApplyBlinkDamage(BlinkTarget.Get());
+		AActor* Target = BlinkTarget.Get();
+		PlayLightningStrike(Target);
+		ApplyBlinkDamage(Target);
 	}
 
 	if (BlinkTravelAlpha < 1.f) return;
@@ -269,8 +261,6 @@ void USL_GA_Player_RageHeavyBlink::TravelBlinkPass()
 	{
 		World->GetTimerManager().ClearTimer(BlinkTravelTimer);
 	}
-
-	SetBlinkHidden(true);
 
 	++BlinkPassIndex;
 
@@ -347,7 +337,31 @@ void USL_GA_Player_RageHeavyBlink::RestoreBlinkBody()
 	}
 }
 
-void USL_GA_Player_RageHeavyBlink::ApplyBlinkDamage(AActor* Target)
+void USL_GA_Player_RageHeavyBlink::PlayLightningStrike(TObjectPtr<AActor> Target)
+{
+	if (!LightningStrikeFX || !Target) return;
+
+	const FVector StrikeDirection = (BlinkPassEnd - BlinkPassStart).GetSafeNormal2D();
+	const FRotator StrikeRotation = StrikeDirection.IsNearlyZero() ? FRotator::ZeroRotator : StrikeDirection.Rotation();
+
+	UNiagaraComponent* Strike = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		this,
+		LightningStrikeFX,
+		Target->GetActorLocation(),
+		StrikeRotation,
+		FVector::OneVector,
+		true,
+		false,
+		ENCPoolMethod::None,
+		false);
+
+	if (!Strike) return;
+
+	Strike->SetVariableFloat(TEXT("User.SwordLength"), 280.f);
+	Strike->Activate(true);
+}
+
+void USL_GA_Player_RageHeavyBlink::ApplyBlinkDamage(TObjectPtr<AActor> Target)
 {
 	if (!IsLivingEnemy(Target) || !ResolvedDamageEffectClass) return;
 
