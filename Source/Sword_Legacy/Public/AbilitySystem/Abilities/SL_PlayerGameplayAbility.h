@@ -59,7 +59,6 @@ public:
 	void WarnEnemyOfIncomingAttack(AActor* Enemy);
 
 	AActor* GetMeleeSpacingTarget();
-	float GetActiveMeleeStopDistance() const { return ActiveWarpStopDistance; }
 
 protected:
 	// ~ Begin UGameplayAbility Interface
@@ -105,4 +104,7 @@ private:
 
 	TWeakObjectPtr<ASL_PlayerCharacter> CachedPlayerCharacter;
 	TWeakObjectPtr<ASL_PlayerController> CachedPlayerController;
+
+public:
+	FORCEINLINE float GetActiveMeleeStopDistance() const { return ActiveWarpStopDistance; }
 };

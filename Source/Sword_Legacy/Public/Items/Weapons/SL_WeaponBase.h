@@ -56,6 +56,7 @@ protected:
 	TObjectPtr<UBoxComponent> WeaponCollisionBox;
 	
 public:
-	FORCEINLINE TObjectPtr<UBoxComponent> GetWeaponCollisionBox() const { return WeaponCollisionBox; }
 	UMeshComponent* GetWeaponMesh() const;
+
+	FORCEINLINE TObjectPtr<UBoxComponent> GetWeaponCollisionBox() const { return WeaponCollisionBox; }
 };

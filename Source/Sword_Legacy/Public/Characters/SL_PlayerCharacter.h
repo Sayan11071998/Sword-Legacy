@@ -37,8 +37,6 @@ public:
 
 	void ApplyCameraDistanceMultiplier(float InMultiplier);
 
-	
-
 	void AddCameraActionState(const FGameplayTag& InActionState);
 	void RemoveCameraActionState(const FGameplayTag& InActionState);
 
@@ -46,21 +44,9 @@ public:
 	void CaptureFixedCombatCamera();
 	void SetFixedCombatCameraLookAt(const FVector& LookAtLocation);
 	void ClearFixedCombatCamera();
-	
-	bool HasFixedCombatCamera() const { return bHasFixedCombatCamera; }
-	bool HasFixedCombatCameraLookAt() const { return bHasFixedCombatCameraLookAt; }
-	
-	const FTransform& GetFixedCombatCameraTransform() const { return FixedCombatCameraTransform; }
-	const FVector& GetFixedCombatCameraLookAt() const { return FixedCombatCameraLookAt; }
-
-	const FGameplayTagContainer& GetCameraActionStates() const { return ActionStates; }
 
 	virtual void OnAnimNotifyAddGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags) override;
 	virtual void OnAnimNotifyRemoveGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags) override;
-
-	int32 GetMeleeComboCount() const { return MeleeComboCount; }
-
-	void SetMeleeComboCount(int32 InComboCount) { MeleeComboCount = InComboCount; }
 	
 	TObjectPtr<UInputAction> GetNativeInputActionByTag(const FGameplayTag& InInputTag) const;
 	
@@ -148,4 +134,11 @@ private:
 	
 public:
 	FORCEINLINE TObjectPtr<USL_PlayerCombatComponent> GetPlayerCombatComponent() const { return PlayerCombatComponent; }
+	FORCEINLINE bool HasFixedCombatCamera() const { return bHasFixedCombatCamera; }
+	FORCEINLINE bool HasFixedCombatCameraLookAt() const { return bHasFixedCombatCameraLookAt; }
+	FORCEINLINE const FTransform& GetFixedCombatCameraTransform() const { return FixedCombatCameraTransform; }
+	FORCEINLINE const FVector& GetFixedCombatCameraLookAt() const { return FixedCombatCameraLookAt; }
+	FORCEINLINE const FGameplayTagContainer& GetCameraActionStates() const { return ActionStates; }
+	FORCEINLINE int32 GetMeleeComboCount() const { return MeleeComboCount; }
+	FORCEINLINE void SetMeleeComboCount(int32 InComboCount) { MeleeComboCount = InComboCount; }
 };

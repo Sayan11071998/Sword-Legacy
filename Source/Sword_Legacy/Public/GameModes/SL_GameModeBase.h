@@ -23,9 +23,6 @@ public:
 	void RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy);
 	void NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy);
 
-	bool HasPlayerLost() const { return bHasHandledPlayerLost; }
-	bool HasLevelCleared() const { return bHasHandledLevelCleared; }
-
 protected:
 	// ~ Begin AActor Interface
 	virtual void BeginPlay() override;
@@ -79,4 +76,8 @@ private:
 
 	FGameplayTag PendingNextLevelTag;
 	FTimerHandle LevelClearHoldTimer;
+
+public:
+	FORCEINLINE bool HasPlayerLost() const { return bHasHandledPlayerLost; }
+	FORCEINLINE bool HasLevelCleared() const { return bHasHandledLevelCleared; }
 };

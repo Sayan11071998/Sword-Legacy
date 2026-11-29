@@ -28,7 +28,6 @@ public:
 	USL_ActionStateCameraDirector(const FObjectInitializer& ObjectInitializer);
 
 	void EnsureRigTransition();
-	const UCameraRigTransition* GetRigTransition() const { return RigTransition; }
 
 protected:
 	virtual FCameraDirectorEvaluatorPtr OnBuildEvaluator(FCameraDirectorEvaluatorBuilder& Builder) const override;
@@ -48,4 +47,7 @@ public:
 private:
 	UPROPERTY()
 	TObjectPtr<UCameraRigTransition> RigTransition;
+
+public:
+	FORCEINLINE const UCameraRigTransition* GetRigTransition() const { return RigTransition; }
 };

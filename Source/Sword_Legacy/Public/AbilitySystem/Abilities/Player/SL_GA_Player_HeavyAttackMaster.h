@@ -12,9 +12,6 @@ class SWORD_LEGACY_API USL_GA_Player_HeavyAttackMaster : public USL_GA_Player_Co
 public:
 	USL_GA_Player_HeavyAttackMaster();
 
-	TSubclassOf<UGameplayEffect> GetDamageEffectClass() const { return DamageEffectClass; }
-	FGameplayTag GetWeaponHitSoundGameplayCueTag() const { return WeaponHitSoundGameplayCueTag; }
-
 protected:
 	// ~ Begin UGameplayAbility Interface
 	virtual void ActivateAbility(
@@ -64,4 +61,8 @@ private:
 
 	int32 UsedComboCount = 1;
 	float LastAttackTime = 0.f;
+
+public:
+	FORCEINLINE TSubclassOf<UGameplayEffect> GetDamageEffectClass() const { return DamageEffectClass; }
+	FORCEINLINE FGameplayTag GetWeaponHitSoundGameplayCueTag() const { return WeaponHitSoundGameplayCueTag; }
 };
