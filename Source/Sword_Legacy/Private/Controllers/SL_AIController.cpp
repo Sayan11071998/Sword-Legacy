@@ -162,6 +162,7 @@ void ASL_AIController::StartCombatLogic()
 
 void ASL_AIController::StopCombat()
 {
+	// Player death. Stop the tree, the swing already playing, and any new target.
 	if (UBrainComponent* Brain = GetBrainComponent())
 	{
 		Brain->StopLogic(TEXT("PlayerDeath"));

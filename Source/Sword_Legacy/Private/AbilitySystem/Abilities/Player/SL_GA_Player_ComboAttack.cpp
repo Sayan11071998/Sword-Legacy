@@ -129,9 +129,12 @@ void USL_GA_Player_ComboAttack::RequestComboChain()
 	const FGameplayAbilitySpecHandle Handle = BufferedComboHandle.IsValid() ? BufferedComboHandle : CurrentSpecHandle;
 	BufferedComboHandle = FGameplayAbilitySpecHandle();
 
+	// End this swing, then start the buffered attack as its own activation.
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 
 	if (AbilitySystemComponent && AbilitySystemComponent->TryActivateAbility(Handle)) return;
+
+	// EndAbility clears timers on this ability, so the reset is started after it.
 
 	StartComboResetTimer(World);
 }

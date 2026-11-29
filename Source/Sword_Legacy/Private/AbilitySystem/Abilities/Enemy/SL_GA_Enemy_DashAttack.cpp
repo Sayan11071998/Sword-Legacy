@@ -40,6 +40,7 @@ void USL_GA_Enemy_DashAttack::EndAbility(const FGameplayAbilitySpecHandle Handle
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 
+	// EndAbility clears timers on this ability, so the cooldown is started after it.
 	if (bStartCooldown)
 	{
 		if (UWorld* World = GetWorld())

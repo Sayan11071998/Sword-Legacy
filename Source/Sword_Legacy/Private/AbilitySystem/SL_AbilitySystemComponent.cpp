@@ -35,6 +35,7 @@ void USL_AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInp
 					}
 				}
 
+				// Light and heavy share one combo. A press on the attack that is not playing is handed to the one that is.
 				if (ActiveComboAttack)
 				{
 					ActiveComboAttack->ReceiveComboInput(AbilitySpec.Handle);

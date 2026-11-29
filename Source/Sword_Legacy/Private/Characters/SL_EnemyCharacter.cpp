@@ -429,6 +429,7 @@ void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
 	FGameplayAbilitySpecHandle ReboundHandle;
 	UAnimMontage* ReboundMontage = nullptr;
 
+	// Cancelling one ability can start another in the same frame, so sweep twice before the rebound plays.
 	for (int32 Pass = 0; Pass < 2; ++Pass)
 	{
 		TArray<FGameplayAbilitySpecHandle> HandlesToCancel;
@@ -485,6 +486,8 @@ void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
 	}
 	
 	if (ReboundHandle.IsValid() && AbilitySystemComponent->TryActivateAbility(ReboundHandle)) return;
+
+	// If the rebound ability does not start, play its montage here and drop the lock tags when that montage ends.
 
 	float ReboundLength = 0.2f;
 

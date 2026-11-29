@@ -27,6 +27,7 @@ void USL_GA_Player_LightAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 	int32 ComboCount = GetComboCount();
 	UAnimMontage* ChosenMontage = nullptr;
 
+	// Parry counter uses its own montage and damage count, and does not advance the combo.
 	if (bJumpToFinisher && ParryCounterMontage)
 	{
 		ChosenMontage = ParryCounterMontage;
@@ -36,6 +37,7 @@ void USL_GA_Player_LightAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 	}
 	else
 	{
+		// No counter montage assigned, so the last light in the map is the finisher.
 		if (bJumpToFinisher)
 		{
 			ComboCount = LightAttackMontagesMap.Num();

@@ -12,6 +12,7 @@ class SWORD_LEGACY_API USL_GA_Enemy_MeleeAttack_Base : public USL_EnemyGameplayA
 public:
 	USL_GA_Enemy_MeleeAttack_Base();
 
+	// Motion Warp
 	void SetupMeleeMotionWarp(AActor* Target);
 	
 protected:
@@ -66,10 +67,12 @@ protected:
 	void HandleApplyDamage(FGameplayEventData Payload);
 	
 private:
+	// Motion Warp
 	AActor* GetBlackboardAttackTarget() const;
 	void RefreshMeleeMotionWarp();
 	void ClearWarpModifiers() const;
 
+	// Montage
 	UFUNCTION()
 	void PlayMeleeAttackMontage();
 

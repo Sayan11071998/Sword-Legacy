@@ -64,19 +64,27 @@ protected:
 	TObjectPtr<UInputMappingContext> TargetLockMappingContext;
 	
 private:
+	// Target Pick
 	void TryLockOnTarget();
 	void GetAvailableActorsToLock();
 	TObjectPtr<AActor> GetNearestTargetFromAvailableActors(const TArray<TObjectPtr<AActor>>& InAvailableActors);
 	void GetAvailableActorsAroundTarget(TArray<TObjectPtr<AActor>>& OutActorsOnLeft, TArray<TObjectPtr<AActor>>& OutActorsOnRight);
+	
+	// Widget
 	void DrawTargetLockWidget();
 	void SetTargetLockWidgetPosition();
+
+	// Movement And Input
 	void InitTargetLockMovement();
 	void InitTargetLockMappingContext();
 	void CancelTargetLockAbility();
+
+	// Cleanup
 	void Cleanup();
 	void ResetTargetLockMovement();
 	void ResetTargetLockMappingContext();
 	
+	// Tick
 	UFUNCTION(BlueprintCallable)
 	void OnTargetLockTick(float DeltaTime);
 	

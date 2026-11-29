@@ -67,6 +67,7 @@ protected:
 	int32 RageComboCount = 1;
 
 private:
+	// Blink Chain
 	void BeginBlinkChain();
 	void PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player, TObjectPtr<AActor> Target);
 	void BeginBlinkPass();
@@ -74,10 +75,13 @@ private:
 	void FinishBlinkChain();
 	void SetBlinkHidden(bool bHidden);
 	void RestoreBlinkBody();
+
+	// Strike And Damage
 	void ApplyBlinkDamage(TObjectPtr<AActor> Target);
 	void PlayLightningStrike(TObjectPtr<AActor> Target);
 	void ResolveHeavyAttackDamage();
-	
+
+	// Target
 	TObjectPtr<AActor> FindBlinkTarget();
 	
 	bool IsLivingEnemy(AActor* Enemy) const;

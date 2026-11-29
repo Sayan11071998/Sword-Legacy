@@ -27,6 +27,7 @@ void USL_GA_Player_HeavyAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 	int32 ComboCount = GetComboCount();
 	UAnimMontage* MontageToPlay = nullptr;
 
+	// Parry counter uses its own montage and damage count, and does not advance the combo.
 	if (bJumpToFinisher && ParryCounterMontage)
 	{
 		MontageToPlay = ParryCounterMontage;
@@ -36,6 +37,7 @@ void USL_GA_Player_HeavyAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 	}
 	else
 	{
+		// No counter montage assigned, so the last heavy in the map is the finisher.
 		if (bJumpToFinisher)
 		{
 			ComboCount = HeavyAttackMontagesMap.Num();

@@ -66,6 +66,7 @@ void USL_GA_Player_RageHeavyBlink::EndAbility(const FGameplayAbilitySpecHandle H
 
 void USL_GA_Player_RageHeavyBlink::ResolveHeavyAttackDamage()
 {
+	// An empty damage effect uses the equipped heavy attack's effect.
 	ResolvedDamageEffectClass = DamageEffectClass;
 	ResolvedHitSoundCue = WeaponHitSoundGameplayCueTag;
 
@@ -153,6 +154,7 @@ void USL_GA_Player_RageHeavyBlink::BeginBlinkChain()
 
 	Player->AddCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavyBlink);
 
+	// The body stays hidden for the whole chain. It still moves, so the hit timing and the final standing spot stay correct.
 	SetBlinkHidden(true);
 
 	if (UWorld* World = GetWorld())
@@ -357,6 +359,7 @@ void USL_GA_Player_RageHeavyBlink::PlayLightningStrike(TObjectPtr<AActor> Target
 
 	if (!Strike) return;
 
+	// Sword-length slashes spawn with no size if this is set after the first tick.
 	Strike->SetVariableFloat(TEXT("User.SwordLength"), 280.f);
 	Strike->Activate(true);
 }
@@ -437,6 +440,7 @@ TObjectPtr<AActor> USL_GA_Player_RageHeavyBlink::FindBlinkTarget()
 		QueryParams
 	);
 
+	// If the current enemy died, the remaining passes go to whoever is closest to that corpse.
 	const bool bPreviousTargetDied = BlinkTarget.IsValid() && !IsLivingEnemy(BlinkTarget.Get());
 	const FVector SearchOrigin = bPreviousTargetDied ? BlinkTarget->GetActorLocation() : Player->GetActorLocation();
 
@@ -485,6 +489,7 @@ TObjectPtr<AActor> USL_GA_Player_RageHeavyBlink::FindBlinkTarget()
 		}
 	}
 
+	// First pass prefers the camera cone. If nobody is in it, take the closest living enemy.
 	if (BestEnemy || bPreviousTargetDied) return BestEnemy;
 
 	BestScore = TNumericLimits<float>::Max();

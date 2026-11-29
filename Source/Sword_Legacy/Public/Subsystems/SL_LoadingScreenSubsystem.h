@@ -42,10 +42,12 @@ public:
 	FOnGameplayReadyAfterLoading OnGameplayReady;
 	
 private:
+	// Map Load
 	void OnMapPreLoaded(const FWorldContext& WorldContext, const FString& MapName);
 	void OnMapPostLoaded(UWorld* LoadedWorld);
 	void OnWorldBeginTearDown(UWorld* World);
 	
+	// Visibility
 	void TryUpdateLoadingScreen();
 	
 	bool IsPreLoadScreenActive() const;
@@ -64,6 +66,7 @@ private:
 	
 	void ApplyLoadingScreenPerformanceSettings(bool bEnableLoadingScreen);
 	
+	// Gameplay Hold
 	void HoldGameplayForLoadingScreen();
 	
 	void ReleaseGameplayHold();

@@ -35,6 +35,7 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 	// ~ End APawn Interface
 
+	// Camera
 	void ApplyCameraDistanceMultiplier(float InMultiplier);
 
 	void AddCameraActionState(const FGameplayTag& InActionState);

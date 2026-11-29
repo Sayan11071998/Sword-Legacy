@@ -60,6 +60,7 @@ protected:
 
 		if (ActiveRig && ActiveRig != RigToRun)
 		{
+			// Freeze the rig we are leaving. The blink moves the player while this blend is still running.
 			FCameraRigActivationDeactivationRequest DeactivateRequest(Context, ActiveRig);
 			DeactivateRequest.RequestType = ECameraRigActivationDeactivationRequestType::Deactivate;
 			OutResult.Requests.Add(DeactivateRequest);

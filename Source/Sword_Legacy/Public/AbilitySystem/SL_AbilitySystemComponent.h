@@ -13,9 +13,11 @@ class SWORD_LEGACY_API USL_AbilitySystemComponent : public UAbilitySystemCompone
 	GENERATED_BODY()
 	
 public:
+	// Input
 	void OnAbilityInputPressed(const FGameplayTag& InInputTag);
 	void OnAbilityInputReleased(const FGameplayTag& InInputTag);
 	
+	// Granted Abilities
 	void SetGrantedAbilityLevels(int32 NewLevel);
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Ability", meta = (ApplyLevel = "1"))

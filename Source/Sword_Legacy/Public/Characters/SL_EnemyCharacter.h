@@ -126,6 +126,7 @@ protected:
 #pragma endregion
 	
 private:
+	// Startup
 	void InitEnemyStartupData();
 	
 	TSharedPtr<struct FStreamableHandle> StartupDataStreamableHandle;
@@ -133,6 +134,7 @@ private:
 	FTimeline DissolveTimeline;
 	FTimeline EntryRestoreTimeline;
     
+	// Dissolve
 	UFUNCTION()
 	void HandleDissolveUpdate(float Value);
     
@@ -148,13 +150,16 @@ private:
 	float CurrentEntryDissolveAmount = 1.f;
 	bool bEntryRestoreFinished = false;
 
+	// Parry Rebound
 	void ReleaseParryReboundLock();
 
 	FTimerHandle ParryReboundLockTimer;
 	
 public:
+	// Dissolve
 	float GetSpawnedWeaponDissolveAmount() const;
 
+	// Defense
 	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
 
 	bool RespondToIncomingAttack(const AActor* Attacker);

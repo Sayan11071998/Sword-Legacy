@@ -22,6 +22,7 @@ void USL_GA_Player_HeavyAttack_Katana::ActivateAbility(const FGameplayAbilitySpe
 	const bool bParryFollowUp = AvatarActor &&
 		USL_FunctionLibrary::NativeDoesActorHaveTag(AvatarActor, SL_GameplayTags::Player_Status_JumpToFinisher);
 
+	// Rage heavy is its own ability. A parry follow-up still plays the counter montage.
 	if (bRageActive && !bParryFollowUp)
 	{
 		UGameplayAbility::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
@@ -59,6 +60,7 @@ bool USL_GA_Player_HeavyAttack_Katana::TryStartRageHeavyBlink(const FGameplayAbi
 		return true;
 	}
 
+	// A Blueprint grant can wipe the asset tag, so also look for the blink class.
 	for (const FGameplayAbilitySpec& Spec : AbilitySystem->GetActivatableAbilities())
 	{
 		if (!Spec.Ability || !Spec.Ability->GetClass()->IsChildOf(USL_GA_Player_RageHeavyBlink::StaticClass())) continue;

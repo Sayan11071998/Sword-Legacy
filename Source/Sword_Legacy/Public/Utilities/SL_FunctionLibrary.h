@@ -19,6 +19,7 @@ class SWORD_LEGACY_API USL_FunctionLibrary : public UBlueprintFunctionLibrary
 	GENERATED_BODY()
 	
 public:
+	// Ability System
 	static TObjectPtr<USL_AbilitySystemComponent> NativeGetASCFromActor(TObjectPtr<AActor> InActor);
 	static bool NativeDoesActorHaveTag(TObjectPtr<AActor> InActor, FGameplayTag TagToCheck);
 	static TObjectPtr<USL_PawnCombatComponent> NativeGetPawnCombatComponentFromActor(TObjectPtr<AActor> InActor);
@@ -27,6 +28,7 @@ public:
 	// Maps Options difficulty (Easy/Normal/Hard/Very Hard) to GAS ability level 1-4.
 	static int32 GetCurrentGameDifficultyAbilityLevel();
 	
+	// Gameplay Tags
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Function Library")
 	static void AddGameplayTagToActorIfNone(AActor* InActor, FGameplayTag TagToAdd);
 	
@@ -39,6 +41,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Function Library", meta = (DisplayName = "Get Pawn Combat Component From Actor", ExpandEnumAsExecs = "OutValidType"))
 	static  USL_PawnCombatComponent* BP_GetPawnCombatComponentFromActor(AActor* InActor, ESL_ValidType& OutValidType);
 	
+	// Combat Queries
 	UFUNCTION(BlueprintPure, Category = "Pawn|Function Library")
 	static bool IsTargetPawnHostile(APawn* QueryPawn, APawn* TargetPawn);
 	
@@ -66,6 +69,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Function Library", meta = (Latent, WorldContext = "WorldContextObject", LatentInfo = "LatentInfo", ExpandEnumAsExecs = "CountdownInput|CountdownOutput", TotalTime = "1.0", UpdateInterval = "0.1"))
 	static void CountDown(const UObject* WorldContextObject, float TotalTime, float UpdateInterval, float& OutRemainingTime, ESL_CountDownActionInput CountdownInput, UPARAM(DisplayName = "Output") ESL_CountDownActionOutput& CountdownOutput, FLatentActionInfo LatentInfo);
 
+	// UI
 	UFUNCTION(BlueprintPure, Category = "Pawn|Function Library")
 	static TSoftClassPtr<USL_Widget_Activatable_Base> GetGameSoftWidgetClassByTag(UPARAM(meta = (Categories = "UI.Widget")) FGameplayTag InWidgetTag);
 	
@@ -75,6 +79,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "UI|Credits")
 	static FString GetCreditsDisplayString();
 
+	// Loading Screen
 	UFUNCTION(BlueprintCallable, Category = "Loading Screen", meta = (WorldContext = "WorldContextObject"))
 	static void OpenLevelWithLoadingScreen(const UObject* WorldContextObject, const TSoftObjectPtr<UWorld> Level, bool bAbsolute = true, FString Options = TEXT(""));
 

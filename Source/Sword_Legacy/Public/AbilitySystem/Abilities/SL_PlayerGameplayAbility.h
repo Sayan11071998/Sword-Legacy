@@ -33,6 +33,7 @@ class SWORD_LEGACY_API USL_PlayerGameplayAbility : public USL_GameplayAbility
 	GENERATED_BODY()
 	
 public:
+	// Actor Info
 	UFUNCTION(BlueprintPure, Category = "Player|Ability")
 	ASL_PlayerCharacter* GetPlayerCharacterFromActorInfo();
 	
@@ -45,6 +46,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Player|Ability")
 	USL_PlayerUIComponent* GetPlayerUIComponentFromActorInfo();
 	
+	// Damage And Cooldown
 	UFUNCTION(BlueprintPure, Category = "Player|Ability")
 	FGameplayEffectSpecHandle MakePlayerDamageEffectSpecHandle(
 		TSubclassOf<UGameplayEffect> EffectClass,
@@ -56,8 +58,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player|Ability")
 	bool GetAbilityRemainingCooldownByTag(FGameplayTag InCooldownTag, float& TotalCooldownTime, float& RemainingCooldownTime);
 
+	// Incoming Attack
 	void WarnEnemyOfIncomingAttack(AActor* Enemy);
 
+	// Motion Warp
 	AActor* GetMeleeSpacingTarget();
 
 protected:
@@ -74,6 +78,7 @@ protected:
 	void SetupMeleeMotionWarp(FName WarpTargetName, float WarpDistance, float StopDistance, float HalfAngle);
 
 private:
+	// Motion Warp
 	void ApplyMeleeMotionWarp();
 	void ClearMeleeMotionWarp();
 	void ClearIncomingAttackWarnings();
@@ -85,6 +90,7 @@ private:
 	UFUNCTION()
 	void OnMeleeWarpPreUpdate(UMotionWarpingComponent* MotionWarping);
 
+	// Target Pick
 	TObjectPtr<AActor> FindMeleeWarpTarget(const ASL_PlayerCharacter* Player, float WarpDistance, float HalfAngle) const;
 	TObjectPtr<AActor> FindSoftLockTarget(const ASL_PlayerCharacter* Player, float WarpDistance, float HalfAngle) const;
 	TObjectPtr<AActor> FindLockedWarpTarget() const;

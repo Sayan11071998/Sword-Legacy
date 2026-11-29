@@ -84,6 +84,7 @@ void USL_AttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMod
 		
 		if (GetCurrentHealth() == 0.f)
 		{
+			// Death is a tag so abilities and the behavior tree can react without polling health.
 			USL_FunctionLibrary::AddGameplayTagToActorIfNone(TargetAvatar, SL_GameplayTags::Shared_Status_Death);
 		}
 	}

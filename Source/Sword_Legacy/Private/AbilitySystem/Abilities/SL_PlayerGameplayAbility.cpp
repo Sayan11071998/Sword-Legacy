@@ -156,6 +156,7 @@ void USL_PlayerGameplayAbility::SetupMeleeMotionWarp(FName WarpTargetName, float
 	{
 		AActor* LockedTarget = FindLockedWarpTarget();
 
+		// Hard lock wins while that enemy is in range. Soft lock is picked once and kept for this swing.
 		const bool bUsingHardLock = LockedTarget && IsEnemyInMeleeWarpRange(Player, LockedTarget, WarpDistance);
 
 		if (!bUsingHardLock)
@@ -253,6 +254,7 @@ void USL_PlayerGameplayAbility::OnMeleeWarpPreUpdate(UMotionWarpingComponent* Mo
 
 	if (!Player || !Player->GetRootMotionAnimMontageInstance()) return;
 
+	// The spacing clamp has to sit on the montage playing right now, so it is rebuilt before each warp update.
 	if (SpacingModifier.IsValid())
 	{
 		SpacingModifier->SourceAbility = nullptr;
@@ -338,6 +340,7 @@ FTransform USL_RootMotionModifier_MeleeSpacing::ProcessRootMotion(const FTransfo
 	FVector Horizontal = Delta;
 	Horizontal.Z = 0.f;
 
+	// Cut only the part of this frame that would step closer than the stop distance.
 	const float Inward = FVector::DotProduct(Horizontal, Direction);
 	const float AllowedInward = FMath::Max(0.f, Distance - StopDistance);
 
@@ -425,6 +428,7 @@ void USL_PlayerGameplayAbility::ApplyMeleeMotionWarp()
 		return;
 	}
 
+	// Stop short of the enemy, at the player's height. Also steps back when the swing starts too close.
 	FVector WarpLocation = Target->GetActorLocation() - Direction * ActiveWarpStopDistance;
 	WarpLocation.Z = PlayerLocation.Z;
 
@@ -447,6 +451,7 @@ TObjectPtr<AActor> USL_PlayerGameplayAbility::FindMeleeWarpTarget(const ASL_Play
 
 	if (bHasSoftLock)
 	{
+		// Do not swap targets mid-swing. If this enemy leaves range, the swing does not warp.
 		AActor* CommittedTarget = SoftLockTarget.Get();
 
 		if (CommittedTarget && IsEnemyInMeleeWarpRange(Player, CommittedTarget, WarpDistance))
@@ -554,6 +559,7 @@ TObjectPtr<AActor> USL_PlayerGameplayAbility::FindSoftLockTarget(const ASL_Playe
 
 		if (AngleDegrees > CameraHalfAngle) continue;
 
+		// Camera angle, plus a small distance bias so a closer enemy can beat one that is only a little more centered.
 		const float DistanceBias = WarpDistance > 0.f ? (Distance / WarpDistance) * 12.f : 0.f;
 		const float Score = AngleDegrees + DistanceBias;
 

@@ -189,6 +189,7 @@ void USL_GA_Player_Block::OnSuccessfulBlockEventReceived(FGameplayEventData Payl
 
 	if (bIsPerfectBlock)
 	{
+		// The enemy is forced into rebound here, instead of waiting on the parry ability to activate.
 		bPlayingParry = true;
 
 		FGameplayEventData ParryEvent;
