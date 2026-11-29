@@ -180,10 +180,18 @@ void ASL_PlayerCharacter::CaptureFixedCombatCamera()
 	bHasFixedCombatCamera = true;
 }
 
+void ASL_PlayerCharacter::SetFixedCombatCameraLookAt(const FVector& LookAtLocation)
+{
+	FixedCombatCameraLookAt = LookAtLocation;
+	bHasFixedCombatCameraLookAt = true;
+}
+
 void ASL_PlayerCharacter::ClearFixedCombatCamera()
 {
 	bHasFixedCombatCamera = false;
+	bHasFixedCombatCameraLookAt = false;
 	FixedCombatCameraTransform = FTransform::Identity;
+	FixedCombatCameraLookAt = FVector::ZeroVector;
 }
 
 void ASL_PlayerCharacter::AddCameraActionState(const FGameplayTag& InActionState)

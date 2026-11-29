@@ -92,11 +92,19 @@ void USL_GA_Player_RageHeavyBlink::ResolveHeavyAttackDamage()
 	}
 }
 
-void USL_GA_Player_RageHeavyBlink::PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player)
+void USL_GA_Player_RageHeavyBlink::PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player, TObjectPtr<AActor> Target)
 {
 	if (!Player) return;
 
 	Player->CaptureFixedCombatCamera();
+
+	FVector LookAtLocation = Player->GetActorLocation();
+	if (Target)
+	{
+		LookAtLocation = (LookAtLocation + Target->GetActorLocation()) * 0.5f;
+	}
+
+	Player->SetFixedCombatCameraLookAt(LookAtLocation);
 }
 
 void USL_GA_Player_RageHeavyBlink::BeginBlinkChain()
@@ -111,7 +119,7 @@ void USL_GA_Player_RageHeavyBlink::BeginBlinkChain()
 		return;
 	}
 
-	PlaceFixedCombatCamera(Player);
+	PlaceFixedCombatCamera(Player, OpeningTarget);
 
 	BlinkPassIndex = 0;
 	BlinkTarget = nullptr;

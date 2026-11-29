@@ -68,7 +68,7 @@ protected:
 
 private:
 	void BeginBlinkChain();
-	void PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player);
+	void PlaceFixedCombatCamera(TObjectPtr<ASL_PlayerCharacter> Player, TObjectPtr<AActor> Target);
 	void BeginBlinkPass();
 	void TravelBlinkPass();
 	void FinishBlinkChain();

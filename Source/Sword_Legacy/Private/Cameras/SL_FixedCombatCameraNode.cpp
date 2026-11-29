@@ -31,8 +31,21 @@ protected:
 		const USL_FixedCombatCameraNode* FixedNode = GetCameraNodeAs<USL_FixedCombatCameraNode>();
 		const FTransform& FixedTransform = Player->GetFixedCombatCameraTransform();
 		const FQuat FixedRotation = FixedTransform.GetRotation();
-		const FVector OffsetLocation = FixedTransform.GetLocation() + FixedRotation.RotateVector(FixedNode->LocationOffset);
-		const FQuat OffsetRotation = FixedRotation * FixedNode->RotationOffset.Quaternion();
+		const FVector DefaultFramingOffset(-280.f, 40.f, 90.f);
+		const FVector FramingOffset = FixedNode->LocationOffset.IsNearlyZero() ? DefaultFramingOffset : FixedNode->LocationOffset;
+		const FVector OffsetLocation = FixedTransform.GetLocation() + FixedRotation.RotateVector(FramingOffset);
+
+		FQuat OffsetRotation = FixedRotation * FixedNode->RotationOffset.Quaternion();
+
+		if (Player->HasFixedCombatCameraLookAt())
+		{
+			const FVector LookDirection = Player->GetFixedCombatCameraLookAt() - OffsetLocation;
+
+			if (!LookDirection.IsNearlyZero())
+			{
+				OffsetRotation = FQuat(LookDirection.Rotation()) * FixedNode->RotationOffset.Quaternion();
+			}
+		}
 
 		FTransform3d CameraTransform = OutResult.CameraPose.GetTransform();
 		CameraTransform.SetLocation(FVector3d(OffsetLocation));

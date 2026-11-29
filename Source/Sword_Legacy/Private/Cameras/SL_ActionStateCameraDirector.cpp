@@ -5,6 +5,7 @@
 #include "Core/CameraRigAsset.h"
 #include "Core/CameraRigTransition.h"
 #include "Logging/TokenizedMessage.h"
+#include "Nodes/Blends/OrbitBlendCameraNode.h"
 #include "Nodes/Blends/SmoothBlendCameraNode.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(SL_ActionStateCameraDirector)
@@ -57,9 +58,16 @@ protected:
 
 		FCameraRigActivationDeactivationRequest Request(Context, RigToRun);
 
-		if (ActiveRig && ActiveRig != RigToRun && Director->RigBlendTime > 0.f)
+		if (ActiveRig && ActiveRig != RigToRun)
 		{
-			Request.TransitionOverride = Director->GetRigTransition();
+			FCameraRigActivationDeactivationRequest DeactivateRequest(Context, ActiveRig);
+			DeactivateRequest.RequestType = ECameraRigActivationDeactivationRequestType::Deactivate;
+			OutResult.Requests.Add(DeactivateRequest);
+
+			if (Director->RigBlendTime > 0.f)
+			{
+				Request.TransitionOverride = Director->GetRigTransition();
+			}
 		}
 
 		ActiveRig = RigToRun;
@@ -88,13 +96,19 @@ void USL_ActionStateCameraDirector::EnsureRigTransition()
 		RigTransition = NewObject<UCameraRigTransition>(this);
 	}
 
-	USmoothBlendCameraNode* BlendNode = Cast<USmoothBlendCameraNode>(RigTransition->Blend);
+	UOrbitBlendCameraNode* OrbitBlend = Cast<UOrbitBlendCameraNode>(RigTransition->Blend);
+	if (!OrbitBlend)
+	{
+		OrbitBlend = NewObject<UOrbitBlendCameraNode>(RigTransition);
+		RigTransition->Blend = OrbitBlend;
+	}
 
+	USmoothBlendCameraNode* BlendNode = Cast<USmoothBlendCameraNode>(OrbitBlend->DrivingBlend);
 	if (!BlendNode)
 	{
-		BlendNode = NewObject<USmoothBlendCameraNode>(RigTransition);
+		BlendNode = NewObject<USmoothBlendCameraNode>(OrbitBlend);
 		BlendNode->SetCameraBlendType(ESmoothCameraBlendType::SmoothStep);
-		RigTransition->Blend = BlendNode;
+		OrbitBlend->SetDrivingBlend(BlendNode);
 	}
 
 	BlendNode->SetDefaultBlendTime(RigBlendTime);

@@ -44,9 +44,14 @@ public:
 
 	void SetFixedCombatCamera(const FVector& CameraLocation, const FVector& LookAtLocation);
 	void CaptureFixedCombatCamera();
+	void SetFixedCombatCameraLookAt(const FVector& LookAtLocation);
 	void ClearFixedCombatCamera();
+	
 	bool HasFixedCombatCamera() const { return bHasFixedCombatCamera; }
+	bool HasFixedCombatCameraLookAt() const { return bHasFixedCombatCameraLookAt; }
+	
 	const FTransform& GetFixedCombatCameraTransform() const { return FixedCombatCameraTransform; }
+	const FVector& GetFixedCombatCameraLookAt() const { return FixedCombatCameraLookAt; }
 
 	const FGameplayTagContainer& GetCameraActionStates() const { return ActionStates; }
 
@@ -96,8 +101,10 @@ private:
 	TObjectPtr<USL_PlayerUIComponent> PlayerUIComponent;
 
 	bool bHasFixedCombatCamera = false;
+	bool bHasFixedCombatCameraLookAt = false;
 
 	FTransform FixedCombatCameraTransform = FTransform::Identity;
+	FVector FixedCombatCameraLookAt = FVector::ZeroVector;
 	
 #pragma endregion
 	
