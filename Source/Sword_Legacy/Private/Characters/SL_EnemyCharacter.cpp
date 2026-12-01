@@ -408,6 +408,23 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 	return true;
 }
 
+void ASL_EnemyCharacter::MarkTookDamage()
+{
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Shared_Status_Death)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Blocking)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Dodging)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Rebounding)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_TookDamage)) return;
+
+	UWorld* World = GetWorld();
+	if (!World || World->GetTimeSeconds() < NextDamageMarkTime) return;
+
+	// One mark per hit window, so a combo does not pull them out of the fight on every blow.
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_TookDamage);
+	NextDamageMarkTime = World->GetTimeSeconds() + 2.5f;
+}
+
 void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
 {
 	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();

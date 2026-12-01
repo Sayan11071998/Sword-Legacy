@@ -154,6 +154,8 @@ private:
 	void ReleaseParryReboundLock();
 
 	FTimerHandle ParryReboundLockTimer;
+
+	float NextDamageMarkTime = 0.f;
 	
 public:
 	// Dissolve
@@ -163,6 +165,8 @@ public:
 	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
 
 	bool RespondToIncomingAttack(const AActor* Attacker);
+
+	void MarkTookDamage();
 
 	void ForceParryRebound(AActor* InstigatorActor);
 
