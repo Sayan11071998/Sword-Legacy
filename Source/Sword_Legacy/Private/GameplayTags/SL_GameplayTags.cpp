@@ -105,6 +105,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Rebounding, "Enemy.Status.Rebounding");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_IncomingAttack, "Enemy.Status.IncomingAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Dodging, "Enemy.Status.Dodging");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_TookDamage, "Enemy.Status.TookDamage");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Dodge, "Enemy.Cooldown.Dodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_DashAttack, "Enemy.Cooldown.DashAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Combo, "Enemy.Cooldown.Combo");
