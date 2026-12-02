@@ -3,8 +3,10 @@
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/GameplayCameraComponent.h"
 #include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Input/SL_EnhancedInputComponent.h"
@@ -39,6 +41,10 @@ ASL_PlayerCharacter::ASL_PlayerCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	GameplayCamera = CreateDefaultSubobject<UGameplayCameraComponent>(TEXT("GameplayCamera"));
+	GameplayCamera->SetupAttachment(GetRootComponent());
+	GameplayCamera->SetAutoActivate(false);
 	
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
@@ -108,6 +114,29 @@ void ASL_PlayerCharacter::PossessedBy(AController* NewController)
 	{
 		ApplyCameraDistanceMultiplier(GameUserSettings->GetCameraDistance());
 	}
+
+	if (USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent())
+	{
+		AbilitySystemComponent->RegisterGameplayTagEvent(
+			SL_GameplayTags::Player_Status_Blocking,
+			EGameplayTagEventType::NewOrRemoved
+		).AddUObject(this, &ASL_PlayerCharacter::OnBlockingTagChanged);
+	}
+}
+
+void ASL_PlayerCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	const bool bIsBlocking = NewCount > 0;
+	const bool bIsTargetLocked = USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Player_Status_TargetLock);
+	
+	if (bIsTargetLocked) return;
+
+	bUseControllerRotationYaw = bIsBlocking;
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = !bIsBlocking;
+	}
 }
 
 TObjectPtr<UInputAction> ASL_PlayerCharacter::GetNativeInputActionByTag(const FGameplayTag& InInputTag) const
@@ -122,6 +151,89 @@ void ASL_PlayerCharacter::ApplyCameraDistanceMultiplier(float InMultiplier)
 	if (!CameraBoom) return;
 
 	CameraBoom->TargetArmLength = DefaultCameraArmLength * FMath::Clamp(InMultiplier, 0.7f, 1.4f);
+}
+
+FSL_CameraChooserContext ASL_PlayerCharacter::MakeCameraChooserContext() const
+{
+	FSL_CameraChooserContext Context;
+	Context.ActionStates = ActionStates;
+
+	return Context;
+}
+
+void ASL_PlayerCharacter::SetFixedCombatCamera(const FVector& CameraLocation, const FVector& LookAtLocation)
+{
+	const FRotator CameraRotation = (LookAtLocation - CameraLocation).Rotation();
+
+	FixedCombatCameraTransform = FTransform(CameraRotation, CameraLocation);
+	bHasFixedCombatCamera = true;
+}
+
+void ASL_PlayerCharacter::CaptureFixedCombatCamera()
+{
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	APlayerCameraManager* CameraManager = PlayerController ? PlayerController->PlayerCameraManager : nullptr;
+
+	if (!CameraManager) return;
+
+	FixedCombatCameraTransform = FTransform(CameraManager->GetCameraRotation(), CameraManager->GetCameraLocation());
+	bHasFixedCombatCamera = true;
+}
+
+void ASL_PlayerCharacter::SetFixedCombatCameraLookAt(const FVector& LookAtLocation)
+{
+	FixedCombatCameraLookAt = LookAtLocation;
+	bHasFixedCombatCameraLookAt = true;
+}
+
+void ASL_PlayerCharacter::ClearFixedCombatCamera()
+{
+	bHasFixedCombatCamera = false;
+	bHasFixedCombatCameraLookAt = false;
+	FixedCombatCameraTransform = FTransform::Identity;
+	FixedCombatCameraLookAt = FVector::ZeroVector;
+}
+
+void ASL_PlayerCharacter::AddCameraActionState(const FGameplayTag& InActionState)
+{
+	if (!InActionState.IsValid()) return;
+
+	FGameplayTagContainer ActionStateTags;
+	ActionStateTags.AddTag(InActionState);
+
+	OnAnimNotifyAddGameplayTags_Implementation(ActionStateTags);
+}
+
+void ASL_PlayerCharacter::RemoveCameraActionState(const FGameplayTag& InActionState)
+{
+	if (!InActionState.IsValid()) return;
+
+	FGameplayTagContainer ActionStateTags;
+	ActionStateTags.AddTag(InActionState);
+
+	OnAnimNotifyRemoveGameplayTags_Implementation(ActionStateTags);
+}
+
+void ASL_PlayerCharacter::OnAnimNotifyAddGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags)
+{
+	const int32 PreviousCount = ActionStates.Num();
+	ActionStates.AppendTags(GameplayTags);
+
+	if (ActionStates.Num() != PreviousCount)
+	{
+		OnCameraActionStatesChanged.Broadcast();
+	}
+}
+
+void ASL_PlayerCharacter::OnAnimNotifyRemoveGameplayTags_Implementation(const FGameplayTagContainer& GameplayTags)
+{
+	const int32 PreviousCount = ActionStates.Num();
+	ActionStates.RemoveTags(GameplayTags);
+
+	if (ActionStates.Num() != PreviousCount)
+	{
+		OnCameraActionStatesChanged.Broadcast();
+	}
 }
 
 TObjectPtr<USL_PawnCombatComponent> ASL_PlayerCharacter::GetPawnCombatComponent() const

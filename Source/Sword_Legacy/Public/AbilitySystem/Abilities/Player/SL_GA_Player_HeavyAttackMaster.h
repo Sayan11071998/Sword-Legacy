@@ -1,11 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
+#include "AbilitySystem/Abilities/Player/SL_GA_Player_ComboAttack.h"
 #include "SL_GA_Player_HeavyAttackMaster.generated.h"
 
 UCLASS()
-class SWORD_LEGACY_API USL_GA_Player_HeavyAttackMaster : public USL_PlayerGameplayAbility
+class SWORD_LEGACY_API USL_GA_Player_HeavyAttackMaster : public USL_GA_Player_ComboAttack
 {
 	GENERATED_BODY()
 	
@@ -25,6 +25,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	TMap<int32, TObjectPtr<UAnimMontage>> HeavyAttackMontagesMap;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Parry")
+	TObjectPtr<UAnimMontage> ParryCounterMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Parry", meta = (ClampMin = "1"))
+	int32 ParryCounterDamageCount = 1;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	TSubclassOf<UGameplayEffect> DamageEffectClass;
 
@@ -34,8 +40,17 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FGameplayTag WeaponHitSoundGameplayCueTag;
 	
-	UPROPERTY(EditDefaultsOnly, Category = "Combat")
-	float ComboResetTime = 0.3f;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
+	FName HeavyAttackWarpTargetName = TEXT("HeavyAttackTarget");
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
+	float HeavyAttackWarpDistance = 200.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
+	float HeavyAttackStopDistance = 130.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
+	float HeavyAttackWarpHalfAngle = 80.f;
 
 	UFUNCTION(BlueprintNativeEvent, Category = "Combat")
 	void WhileRageActive();
@@ -43,15 +58,11 @@ protected:
 private:
 	UFUNCTION()
 	void OnMeleeHitEventReceived(FGameplayEventData Payload);
-	
-	UFUNCTION()
-	void OnMontageCompleted();
 
-	void ResetHeavyAttackComboCount();
-	
-	int32 CurrentHeavyAttackComboCount = 1;
 	int32 UsedComboCount = 1;
 	float LastAttackTime = 0.f;
 
-	FTimerHandle ComboCountResetTimerHandle;
+public:
+	FORCEINLINE TSubclassOf<UGameplayEffect> GetDamageEffectClass() const { return DamageEffectClass; }
+	FORCEINLINE FGameplayTag GetWeaponHitSoundGameplayCueTag() const { return WeaponHitSoundGameplayCueTag; }
 };

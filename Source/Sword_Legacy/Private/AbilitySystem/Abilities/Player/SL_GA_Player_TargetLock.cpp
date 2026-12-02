@@ -25,6 +25,12 @@ void USL_GA_Player_TargetLock::ActivateAbility(const FGameplayAbilitySpecHandle 
 	const FGameplayEventData* TriggerEventData)
 {
 	TryLockOnTarget();
+
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->AddCameraActionState(SL_GameplayTags::Player_ActionState_LockOn);
+	}
+
 	InitTargetLockMovement();
 	InitTargetLockMappingContext();
 	
@@ -68,6 +74,11 @@ void USL_GA_Player_TargetLock::EndAbility(const FGameplayAbilitySpecHandle Handl
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	bool bReplicateEndAbility, bool bWasCancelled)
 {
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_LockOn);
+	}
+
 	ResetTargetLockMovement();
 	ResetTargetLockMappingContext();
 	Cleanup();
@@ -284,8 +295,7 @@ void USL_GA_Player_TargetLock::OnTargetLockTick(float DeltaTime)
 	SetTargetLockWidgetPosition();
 	
 	const bool bShouldOverrideRotation =
-		!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Rolling) &&
-			!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Blocking);
+		!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Rolling);
 	
 	if (bShouldOverrideRotation)
 	{

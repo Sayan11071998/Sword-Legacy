@@ -15,14 +15,15 @@ class SWORD_LEGACY_API ASL_GameModeBase : public AGameModeBase
 	GENERATED_BODY()
 
 public:
+	// Defeat
 	UFUNCTION(BlueprintCallable, Category = "Game")
 	void HandlePlayerLost();
 
+	void StopAllEnemyCombat();
+
+	// Enemy Roster
 	void RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy);
 	void NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy);
-
-	bool HasPlayerLost() const { return bHasHandledPlayerLost; }
-	bool HasLevelCleared() const { return bHasHandledLevelCleared; }
 
 protected:
 	// ~ Begin AActor Interface
@@ -35,10 +36,12 @@ protected:
 	// ~ End AGameModeBase Interface
 
 private:
+	// Startup
 	void BeginGameplay();
 	
 	void UnbindLoadingScreen();
 	
+	// Enemy Roster
 	void BuildEnemyRoster();
 	
 	int32 CountPlacedEnemies() const;
@@ -46,6 +49,7 @@ private:
 	
 	bool IsAnyPlayerDead() const;
 	
+	// Level Clear
 	void TryCompleteLevel();
 	
 	void HandleLevelCleared();
@@ -77,4 +81,8 @@ private:
 
 	FGameplayTag PendingNextLevelTag;
 	FTimerHandle LevelClearHoldTimer;
+
+public:
+	FORCEINLINE bool HasPlayerLost() const { return bHasHandledPlayerLost; }
+	FORCEINLINE bool HasLevelCleared() const { return bHasHandledLevelCleared; }
 };

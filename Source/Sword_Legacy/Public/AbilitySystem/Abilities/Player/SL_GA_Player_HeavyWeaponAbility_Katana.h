@@ -55,6 +55,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FGameplayTag AbilityCooldownTag;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
+	FName SpecialHeavyWarpTargetName = TEXT("SpecialHeavyAttackTarget");
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
+	float SpecialHeavyWarpDistance = 600.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
+	float SpecialHeavyStopDistance = 130.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
+	float SpecialHeavyWarpHalfAngle = 80.f;
+
 private:
 	UFUNCTION()
 	void OnMontageCompleted();

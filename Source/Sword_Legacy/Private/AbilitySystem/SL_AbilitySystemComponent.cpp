@@ -1,4 +1,5 @@
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
+#include "AbilitySystem/Abilities/Player/SL_GA_Player_ComboAttack.h"
 #include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
 #include "GameplayTags/SL_GameplayTags.h"
 
@@ -13,6 +14,37 @@ void USL_AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInp
 		if (InInputTag.MatchesTag(SL_GameplayTags::InputTag_Toggleable) && AbilitySpec.IsActive())
 		{
 			CancelAbilityHandle(AbilitySpec.Handle);
+		}
+		else if (USL_GA_Player_ComboAttack* ComboAttack = Cast<USL_GA_Player_ComboAttack>(AbilitySpec.GetPrimaryInstance()))
+		{
+			if (AbilitySpec.IsActive())
+			{
+				ComboAttack->ReceiveComboInput(AbilitySpec.Handle);
+			}
+			else
+			{
+				USL_GA_Player_ComboAttack* ActiveComboAttack = nullptr;
+
+				for (const FGameplayAbilitySpec& OtherSpec : GetActivatableAbilities())
+				{
+					USL_GA_Player_ComboAttack* OtherComboAttack = Cast<USL_GA_Player_ComboAttack>(OtherSpec.GetPrimaryInstance());
+					if (OtherComboAttack && OtherSpec.IsActive())
+					{
+						ActiveComboAttack = OtherComboAttack;
+						break;
+					}
+				}
+
+				// Light and heavy share one combo. A press on the attack that is not playing is handed to the one that is.
+				if (ActiveComboAttack)
+				{
+					ActiveComboAttack->ReceiveComboInput(AbilitySpec.Handle);
+				}
+				else
+				{
+					TryActivateAbility(AbilitySpec.Handle);
+				}
+			}
 		}
 		else
 		{
@@ -54,11 +86,11 @@ void USL_AbilitySystemComponent::SetGrantedAbilityLevels(int32 NewLevel)
 
 void USL_AbilitySystemComponent::GrantPlayerWeaponAbilities(
 	const TArray<FSL_PlayerAbilitySet>& InDefaultWeaponAbilities,
-	const TArray<FSL_PlayerSpecialAbilitySet>& InSpecialWeaponAbilities, int32 ApplyLevel,
+	const TArray<FSL_PlayerSpecialAbilitySet>& InSpecialWeaponAbilities,
+	const TArray<TSubclassOf<USL_PlayerGameplayAbility>>& InReactiveWeaponAbilities,
+	int32 ApplyLevel,
 	TArray<FGameplayAbilitySpecHandle>& OutGrantedAbilitySpecHandles)
 {
-	if (InDefaultWeaponAbilities.IsEmpty()) return;
-	
 	for (const FSL_PlayerAbilitySet& AbilitySet : InDefaultWeaponAbilities)
 	{
 		if (!AbilitySet.IsValid()) continue;
@@ -80,6 +112,17 @@ void USL_AbilitySystemComponent::GrantPlayerWeaponAbilities(
 		AbilitySpec.Level = ApplyLevel;
 		AbilitySpec.GetDynamicSpecSourceTags().AddTag(AbilitySet.InputTag);
 		
+		OutGrantedAbilitySpecHandles.AddUnique(GiveAbility(AbilitySpec));
+	}
+
+	for (const TSubclassOf<USL_PlayerGameplayAbility>& AbilityClass : InReactiveWeaponAbilities)
+	{
+		if (!AbilityClass) continue;
+
+		FGameplayAbilitySpec AbilitySpec(AbilityClass);
+		AbilitySpec.SourceObject = GetAvatarActor();
+		AbilitySpec.Level = ApplyLevel;
+
 		OutGrantedAbilitySpecHandles.AddUnique(GiveAbility(AbilitySpec));
 	}
 }
@@ -114,8 +157,10 @@ bool USL_AbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag AbilityTag
 		
 		FGameplayAbilitySpec* SpecToActivate = FoundAbilitiesSpecs[AbilityIndex];
 		
-		if (SpecToActivate && !SpecToActivate->IsActive())
+		if (SpecToActivate)
 		{
+			if (SpecToActivate->IsActive()) return true;
+
 			return TryActivateAbility(SpecToActivate->Handle);
 		}
 	}

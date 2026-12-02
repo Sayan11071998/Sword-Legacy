@@ -27,13 +27,15 @@ protected:
 	virtual bool DoesAbilitySatisfyTagRequirements(const UAbilitySystemComponent& AbilitySystemComponent, const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr, OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	// ~ End UGameplayAbility Interface
 	
-	FActiveGameplayEffectHandle NativeApplyEffectSpecHandleToTarget(TObjectPtr<AActor> TargetActor, const FGameplayEffectSpecHandle& InSpecHandle);
-	
+	// Actor Info
 	UFUNCTION(BlueprintPure, Category = "Pawn|Ability")
 	USL_PawnCombatComponent* GetPawnCombatComponentFromActorInfo() const;
 	
 	UFUNCTION(BlueprintPure, Category = "Pawn|Ability")
 	USL_AbilitySystemComponent* GetPawnAbilitySystemComponentFromActorInfo() const;
+
+	// Damage
+	FActiveGameplayEffectHandle NativeApplyEffectSpecHandleToTarget(TObjectPtr<AActor> TargetActor, const FGameplayEffectSpecHandle& InSpecHandle);
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Ability", meta = (DisplayName = "Apply Gameplay Effect Spec Handle To Target Actor", ExpandEnumAsExecs = "OutSuccessType"))
 	FActiveGameplayEffectHandle BP_ApplyEffectSpecHandleToTarget(AActor* TargetActor, const FGameplayEffectSpecHandle& InSpecHandle, ESL_SuccessType& OutSuccessType);
