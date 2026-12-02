@@ -15,11 +15,13 @@ class SWORD_LEGACY_API USL_GA_Player_ComboAttack : public USL_PlayerGameplayAbil
 	GENERATED_BODY()
 
 public:
+	// Combo Window
 	void ReceiveComboInput(FGameplayAbilitySpecHandle NextHandle);
 	void OpenComboWindow(UAnimMontage* SourceMontage);
 	void CloseComboWindow(UAnimMontage* SourceMontage);
 
 protected:
+	// Combo Count
 	void PrepareComboAttack();
 	void BindComboMontage(UAbilityTask_PlayMontageAndWait* MontageTask, UAnimMontage* Montage);
 
@@ -31,6 +33,7 @@ protected:
 	float ComboResetTime = 0.3f;
 
 private:
+	// Combo Chain
 	void RequestComboChain();
 	void UnbindActiveMontageTask();
 	void StartComboResetTimer(UWorld* World);

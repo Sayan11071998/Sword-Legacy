@@ -244,6 +244,7 @@ bool USL_LoadingScreenSubsystem::ShouldShowLoadingScreen()
 		return true;
 	}
 	
+	// The world can be ready before the textures are. Hold the screen for the extra seconds after that.
 	CurrentLoadingReason = TEXT("Waiting for Texture Streaming");
 	
 	const float CurrentTime = FPlatformTime::Seconds();

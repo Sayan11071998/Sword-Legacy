@@ -15,8 +15,6 @@ class SWORD_LEGACY_API USL_GA_Player_TargetLock : public USL_PlayerGameplayAbili
 public:
 	USL_GA_Player_TargetLock();
 
-	TObjectPtr<AActor> GetCurrentLockedActor() const { return CurrentLockedActor; }
-	
 protected:
 	// ~ Begin UGameplayAbility Interface
 	virtual void ActivateAbility(
@@ -66,19 +64,27 @@ protected:
 	TObjectPtr<UInputMappingContext> TargetLockMappingContext;
 	
 private:
+	// Target Pick
 	void TryLockOnTarget();
 	void GetAvailableActorsToLock();
 	TObjectPtr<AActor> GetNearestTargetFromAvailableActors(const TArray<TObjectPtr<AActor>>& InAvailableActors);
 	void GetAvailableActorsAroundTarget(TArray<TObjectPtr<AActor>>& OutActorsOnLeft, TArray<TObjectPtr<AActor>>& OutActorsOnRight);
+	
+	// Widget
 	void DrawTargetLockWidget();
 	void SetTargetLockWidgetPosition();
+
+	// Movement And Input
 	void InitTargetLockMovement();
 	void InitTargetLockMappingContext();
 	void CancelTargetLockAbility();
+
+	// Cleanup
 	void Cleanup();
 	void ResetTargetLockMovement();
 	void ResetTargetLockMappingContext();
 	
+	// Tick
 	UFUNCTION(BlueprintCallable)
 	void OnTargetLockTick(float DeltaTime);
 	
@@ -102,4 +108,7 @@ private:
 	
 	UPROPERTY()
 	float CachedDefaultMaxWalkSpeed = 0.f;
+
+public:
+	FORCEINLINE TObjectPtr<AActor> GetCurrentLockedActor() const { return CurrentLockedActor; }
 };

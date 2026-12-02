@@ -43,9 +43,11 @@ protected:
 	FName EquippedSocketName = TEXT("KatanaEquippedSocket");
 
 private:
+	// Weapon Socket
 	bool AttachEquippedWeaponToSocket(FName SocketName);
 	void RestoreEquippedWeaponSocket();
 
+	// Activation
 	UFUNCTION()
 	void OnMontageFinished();
 
