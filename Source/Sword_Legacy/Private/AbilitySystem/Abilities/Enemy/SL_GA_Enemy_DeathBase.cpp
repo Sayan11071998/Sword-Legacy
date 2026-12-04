@@ -3,6 +3,7 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "AIController.h"
 #include "BrainComponent.h"
+#include "Animation/AnimInstance.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Interfaces/SL_EnemyDeathInterface.h"
@@ -16,12 +17,34 @@ USL_GA_Enemy_DeathBase::USL_GA_Enemy_DeathBase()
 	TriggerData.TriggerTag = SL_GameplayTags::Shared_Status_Death;
 	TriggerData.TriggerSource = EGameplayAbilityTriggerSource::OwnedTagAdded;
 	AbilityTriggers.Add(TriggerData);
+
+	// A killing blow can land while a pose is still looping. Drop those abilities before the death montage starts.
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Block);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Melee);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
 }
 
 void USL_GA_Enemy_DeathBase::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	const FGameplayEventData* TriggerEventData)
 {
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer TagsToCancel;
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Block);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Melee);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
+		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
+	}
+
 	if (APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo()))
 	{
 		if (AAIController* AIController = Cast<AAIController>(Pawn->GetController()))
@@ -39,6 +62,11 @@ void USL_GA_Enemy_DeathBase::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 			if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
 			{
 				Movement->StopMovementImmediately();
+			}
+
+			if (UAnimInstance* AnimInstance = Character->GetMesh() ? Character->GetMesh()->GetAnimInstance() : nullptr)
+			{
+				AnimInstance->StopAllMontages(0.f);
 			}
 		}
 	}
