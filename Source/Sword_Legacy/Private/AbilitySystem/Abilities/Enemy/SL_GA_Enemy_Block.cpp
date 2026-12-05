@@ -101,7 +101,7 @@ void USL_GA_Enemy_Block::OnBlockMontageCancelled()
 {
 	MontageTask = nullptr;
 
-	if (bRestartingMontage) return;
+	if (bRestartingMontage || bBlockFinished) return;
 
 	FinishBlock();
 }
@@ -156,6 +156,17 @@ void USL_GA_Enemy_Block::EndAbility(const FGameplayAbilitySpecHandle Handle,
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(BlockHoldTimer);
+	}
+
+	// Cancel leaves the hold section running when it lives on its own slot. Stop it before the pose is frozen.
+	if (bWasCancelled && BlockMontage)
+	{
+		bBlockFinished = true;
+
+		if (UAnimInstance* AnimInstance = ActorInfo ? ActorInfo->GetAnimInstance() : nullptr)
+		{
+			AnimInstance->Montage_Stop(0.f, BlockMontage);
+		}
 	}
 
 	if (AActor* Avatar = GetAvatarActorFromActorInfo())
