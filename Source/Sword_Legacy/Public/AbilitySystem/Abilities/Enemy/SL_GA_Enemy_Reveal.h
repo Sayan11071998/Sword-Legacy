@@ -4,6 +4,8 @@
 #include "AbilitySystem/Abilities/SL_EnemyGameplayAbility.h"
 #include "SL_GA_Enemy_Reveal.generated.h"
 
+class USoundBase;
+
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Enemy_Reveal : public USL_EnemyGameplayAbility
 {
@@ -32,4 +34,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish", meta = (ClampMin = "0.0"))
 	float VisibleDuration = 4.5f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Vanish")
+	TObjectPtr<USoundBase> RevealSound;
 };

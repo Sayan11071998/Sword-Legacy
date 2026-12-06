@@ -4,6 +4,8 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_MeleeAttack_Base.h"
 #include "SL_GA_Enemy_VanishAttack.generated.h"
 
+class USoundBase;
+
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Enemy_VanishAttack : public USL_GA_Enemy_MeleeAttack_Base
 {
@@ -40,6 +42,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
 	float AppearDistance = 180.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack")
+	TObjectPtr<USoundBase> RevealSound;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
 	float VanishCooldown = 4.5f;

@@ -5,6 +5,7 @@
 #include "SL_GA_Enemy_EnterVanish.generated.h"
 
 class UNiagaraSystem;
+class USoundBase;
 
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Enemy_EnterVanish : public USL_EnemyGameplayAbility
@@ -34,6 +35,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish")
 	TObjectPtr<UNiagaraSystem> VanishFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Vanish")
+	TObjectPtr<USoundBase> VanishSound;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish", meta = (ClampMin = "0.0"))
 	float MinimumVanishTime = 2.5f;

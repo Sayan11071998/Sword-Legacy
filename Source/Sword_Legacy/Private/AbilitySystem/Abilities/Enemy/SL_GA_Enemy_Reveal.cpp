@@ -1,6 +1,8 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_Reveal.h"
 #include "Characters/SL_EnemyCharacter.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
 USL_GA_Enemy_Reveal::USL_GA_Enemy_Reveal()
@@ -42,6 +44,11 @@ void USL_GA_Enemy_Reveal::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 
 	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
 	{
+		if (RevealSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, RevealSound, EnemyCharacter->GetActorLocation());
+		}
+
 		EnemyCharacter->BeginVisibleWindow(VisibleDuration);
 	}
 

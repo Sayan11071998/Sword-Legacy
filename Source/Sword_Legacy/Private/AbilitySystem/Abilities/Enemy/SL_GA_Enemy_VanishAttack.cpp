@@ -4,6 +4,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "NavigationSystem.h"
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
@@ -62,6 +64,11 @@ void USL_GA_Enemy_VanishAttack::ActivateAbility(const FGameplayAbilitySpecHandle
 
 	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
 	{
+		if (RevealSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, RevealSound, EnemyCharacter->GetActorLocation());
+		}
+
 		EnemyCharacter->SetVanished(false);
 	}
 

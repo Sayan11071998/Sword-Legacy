@@ -1,8 +1,10 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_EnterVanish.h"
 #include "Characters/SL_EnemyCharacter.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
@@ -65,6 +67,11 @@ void USL_GA_Enemy_EnterVanish::ActivateAbility(const FGameplayAbilitySpecHandle 
 			ENCPoolMethod::None,
 			true
 		);
+	}
+
+	if (VanishSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, VanishSound, EnemyCharacter->GetActorLocation());
 	}
 
 	EnemyCharacter->SetVanished(true);
