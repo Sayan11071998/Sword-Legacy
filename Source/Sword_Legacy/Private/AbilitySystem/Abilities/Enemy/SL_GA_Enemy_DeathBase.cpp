@@ -24,6 +24,7 @@ USL_GA_Enemy_DeathBase::USL_GA_Enemy_DeathBase()
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
 }
@@ -40,6 +41,7 @@ void USL_GA_Enemy_DeathBase::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
 		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);

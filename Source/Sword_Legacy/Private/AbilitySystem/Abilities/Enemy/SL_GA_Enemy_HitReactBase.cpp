@@ -18,6 +18,7 @@ USL_GA_Enemy_HitReactBase::USL_GA_Enemy_HitReactBase()
 
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Block);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
 
 	// Lethal damage adds the death tag before this event is sent. Let the death montage keep the body.
 	ActivationBlockedTags.AddTag(SL_GameplayTags::Shared_Status_Death);
@@ -36,6 +37,13 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 			EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 			return;
 		}
+	}
+
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer TagsToCancel;
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
 	}
 
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;

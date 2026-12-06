@@ -65,16 +65,18 @@ protected:
 	
 	UFUNCTION(BlueprintCallable, Category = "Melee Attack")
 	void HandleApplyDamage(FGameplayEventData Payload);
+
+	void ListenForMeleeHit();
+
+	UFUNCTION()
+	void PlayMeleeAttackMontage();
+
+	AActor* GetBlackboardAttackTarget() const;
 	
 private:
 	// Motion Warp
-	AActor* GetBlackboardAttackTarget() const;
 	void RefreshMeleeMotionWarp();
 	void ClearWarpModifiers() const;
-
-	// Montage
-	UFUNCTION()
-	void PlayMeleeAttackMontage();
 
 	UFUNCTION()
 	void OnMeleeAttackFinished();

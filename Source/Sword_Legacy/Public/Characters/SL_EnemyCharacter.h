@@ -161,6 +161,8 @@ public:
 	// Dissolve
 	float GetSpawnedWeaponDissolveAmount() const;
 
+	void ApplyDissolveAmount(float Amount);
+
 	// Defense
 	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
 

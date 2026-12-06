@@ -328,6 +328,29 @@ void ASL_EnemyCharacter::HandleDissolveUpdate(float Value)
 	}
 }
 
+void ASL_EnemyCharacter::ApplyDissolveAmount(float Amount)
+{
+	HandleDissolveUpdate(Amount);
+
+	const bool bShowBody = Amount < 0.99f;
+
+	if (GetMesh())
+	{
+		GetMesh()->SetVisibility(bShowBody, true);
+	}
+
+	if (EnemyCombatComponent)
+	{
+		if (ASL_WeaponBase* EquippedWeapon = EnemyCombatComponent->GetCharacterCurrentEquippedWeapon())
+		{
+			if (UMeshComponent* WeaponMesh = EquippedWeapon->GetWeaponMesh())
+			{
+				WeaponMesh->SetVisibility(bShowBody, true);
+			}
+		}
+	}
+}
+
 void ASL_EnemyCharacter::HandleDissolveFinished()
 {
 	if (EnemyCombatComponent)
@@ -399,6 +422,7 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_Melee);
 	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
 	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
+	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
 	AbilitySystemComponent->CancelAbilities(&AttackTags);
 
 	if (!AbilitySystemComponent->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_Block)) return false;
