@@ -1,4 +1,5 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_EnterVanish.h"
+#include "AbilitySystemComponent.h"
 #include "Characters/SL_EnemyCharacter.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Kismet/GameplayStatics.h"
@@ -29,9 +30,6 @@ bool USL_GA_Enemy_EnterVanish::CanActivateAbility(const FGameplayAbilitySpecHand
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Avatar, SL_GameplayTags::Enemy_Status_Vanished)) return false;
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Avatar, SL_GameplayTags::Enemy_Status_Attacking)) return false;
-	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Avatar, SL_GameplayTags::Enemy_Status_Blocking)) return false;
-	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Avatar, SL_GameplayTags::Enemy_Status_Dodging)) return false;
-	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Avatar, SL_GameplayTags::Enemy_Status_Rebounding)) return false;
 
 	return true;
 }
@@ -72,6 +70,17 @@ void USL_GA_Enemy_EnterVanish::ActivateAbility(const FGameplayAbilitySpecHandle 
 	if (VanishSound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, VanishSound, EnemyCharacter->GetActorLocation());
+	}
+
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer TagsToCancel;
+
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Block);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
+
+		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
 	}
 
 	EnemyCharacter->SetVanished(true);
