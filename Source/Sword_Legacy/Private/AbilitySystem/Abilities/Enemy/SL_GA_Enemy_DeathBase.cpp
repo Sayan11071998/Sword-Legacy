@@ -6,6 +6,7 @@
 #include "Animation/AnimInstance.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Characters/SL_EnemyCharacter.h"
 #include "Interfaces/SL_EnemyDeathInterface.h"
 #include "GameplayTags/SL_GameplayTags.h"
 
@@ -25,6 +26,8 @@ USL_GA_Enemy_DeathBase::USL_GA_Enemy_DeathBase()
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_EnterVanish);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Reveal);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
 }
@@ -42,9 +45,16 @@ void USL_GA_Enemy_DeathBase::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_DashAttack);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_EnterVanish);
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_Reveal);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_SideDodge);
 		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
 		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
+	}
+
+	if (ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetAvatarActorFromActorInfo()))
+	{
+		EnemyCharacter->SetVanished(false);
 	}
 
 	if (APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo()))

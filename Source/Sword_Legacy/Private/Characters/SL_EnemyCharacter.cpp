@@ -23,6 +23,7 @@
 #include "Animation/AnimInstance.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "TimerManager.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "TimerManager.h"
 
@@ -144,6 +145,11 @@ void ASL_EnemyCharacter::Tick(float DeltaTime)
 
 void ASL_EnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibleWindowTimer);
+	}
+
 	if (StartupDataStreamableHandle.IsValid())
 	{
 		StartupDataStreamableHandle->CancelHandle();
@@ -377,6 +383,12 @@ void ASL_EnemyCharacter::HandleEntryRestoreUpdate(float Value)
 {
 	CurrentEntryDissolveAmount = Value;
 
+	if (bIsVanished)
+	{
+		ApplyDissolveAmount(1.f);
+		return;
+	}
+
 	if (GetMesh())
 	{
 		GetMesh()->SetScalarParameterValueOnMaterials(DissolveParameterName, Value);
@@ -397,7 +409,93 @@ void ASL_EnemyCharacter::HandleEntryRestoreUpdate(float Value)
 void ASL_EnemyCharacter::HandleEntryRestoreFinished()
 {
 	bEntryRestoreFinished = true;
+
+	if (bIsVanished)
+	{
+		ApplyDissolveAmount(1.f);
+		return;
+	}
+
 	HandleEntryRestoreUpdate(0.f);
+}
+
+void ASL_EnemyCharacter::SetVanished(bool bInVanished)
+{
+	if (bIsVanished == bInVanished) return;
+
+	bIsVanished = bInVanished;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibleWindowTimer);
+	}
+
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
+
+	if (bInVanished)
+	{
+		ApplyDissolveAmount(1.f);
+
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			if (!bHasSavedCapsuleCollision)
+			{
+				SavedCapsuleCollision = Capsule->GetCollisionEnabled();
+				bHasSavedCapsuleCollision = true;
+			}
+
+			Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			Movement->StopMovementImmediately();
+			Movement->DisableMovement();
+		}
+
+		if (AAIController* AIController = Cast<AAIController>(GetController()))
+		{
+			AIController->StopMovement();
+		}
+
+		USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_Vanished);
+		return;
+	}
+
+	ApplyDissolveAmount(0.f);
+
+	if (bHasSavedCapsuleCollision)
+	{
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			Capsule->SetCollisionEnabled(SavedCapsuleCollision);
+		}
+	}
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->SetMovementMode(MOVE_Walking);
+	}
+
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Status_Vanished);
+}
+
+void ASL_EnemyCharacter::BeginVisibleWindow(float Duration)
+{
+	SetVanished(false);
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
+
+	if (Duration <= 0.f) return;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(VisibleWindowTimer, this, &ASL_EnemyCharacter::EndVisibleWindow, Duration, false);
+	}
+}
+
+void ASL_EnemyCharacter::EndVisibleWindow()
+{
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
 }
 
 bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) const

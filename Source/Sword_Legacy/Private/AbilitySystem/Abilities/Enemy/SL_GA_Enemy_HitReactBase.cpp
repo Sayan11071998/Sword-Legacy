@@ -46,6 +46,14 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
 	}
 
+	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
+	{
+		if (EnemyCharacter->IsVanished())
+		{
+			EnemyCharacter->BeginVisibleWindow();
+		}
+	}
+
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
 	UAnimMontage* SelectedMontage = SelectHitReactMontage(Attacker);
 

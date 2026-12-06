@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "Engine/EngineTypes.h"
 #include "Components/TimelineComponent.h"
 #include "Interfaces/SL_EnemyDeathInterface.h"
 #include "SL_EnemyCharacter.generated.h"
@@ -156,12 +157,24 @@ private:
 	FTimerHandle ParryReboundLockTimer;
 
 	float NextDamageMarkTime = 0.f;
+
+	// Vanish
+	void EndVisibleWindow();
+
+	bool bIsVanished = false;
+	bool bHasSavedCapsuleCollision = false;
+	ECollisionEnabled::Type SavedCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
+	FTimerHandle VisibleWindowTimer;
 	
 public:
 	// Dissolve
 	float GetSpawnedWeaponDissolveAmount() const;
 
 	void ApplyDissolveAmount(float Amount);
+
+	void SetVanished(bool bInVanished);
+
+	void BeginVisibleWindow(float Duration = 4.5f);
 
 	// Defense
 	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
@@ -172,6 +185,7 @@ public:
 
 	void ForceParryRebound(AActor* InstigatorActor);
 
+	FORCEINLINE bool IsVanished() const { return bIsVanished; }
 	FORCEINLINE TObjectPtr<USL_EnemyCombatComponent> GetEnemyCombatComponent() const { return EnemyCombatComponent; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetLeftHandCollisionBox() const { return LeftHandCollisionBox; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetRightHandCollisionBox() const { return RightHandCollisionBox; }

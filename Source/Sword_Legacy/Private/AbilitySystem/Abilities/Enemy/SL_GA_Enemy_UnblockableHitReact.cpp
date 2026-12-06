@@ -45,6 +45,14 @@ void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpe
 		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
 	}
 
+	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
+	{
+		if (EnemyCharacter->IsVanished())
+		{
+			EnemyCharacter->BeginVisibleWindow();
+		}
+	}
+
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
 
 	if (Attacker)
