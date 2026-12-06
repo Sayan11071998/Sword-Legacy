@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_MeleeAttack_Base.h"
-#include "Engine/EngineTypes.h"
 #include "SL_GA_Enemy_VanishAttack.generated.h"
 
 UCLASS()
@@ -15,6 +14,14 @@ public:
 
 protected:
 	// ~ Begin UGameplayAbility Interface
+	virtual bool CanActivateAbility(
+		const FGameplayAbilitySpecHandle Handle,
+		const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayTagContainer* SourceTags,
+		const FGameplayTagContainer* TargetTags,
+		FGameplayTagContainer* OptionalRelevantTags
+	) const override;
+
 	virtual void ActivateAbility(
 		const FGameplayAbilitySpecHandle Handle,
 		const FGameplayAbilityActorInfo* ActorInfo,
@@ -32,37 +39,18 @@ protected:
 	// ~ End UGameplayAbility Interface
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
-	float TellTime = 0.2f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
-	float FadeTime = 0.12f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
 	float AppearDistance = 180.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Vanish Attack", meta = (ClampMin = "0.0"))
-	float VanishCooldown = 8.f;
+	float VanishCooldown = 4.5f;
 
 private:
-	UFUNCTION()
-	void BeginFade();
-
-	void TickFade();
-	void FinishVanishAndStrike();
-	void HideBody();
-	void RestoreBody();
 	bool PlaceAtStrikeRange(AActor* Target);
 
 	UFUNCTION()
 	void ClearVanishCooldown();
 
-	FTimerHandle FadeTimer;
 	FTimerHandle VanishCooldownTimer;
-
-	float FadeElapsed = 0.f;
-
-	bool bBodyHidden = false;
+	bool bAppeared = false;
 	bool bCooldownStarted = false;
-
-	ECollisionEnabled::Type SavedCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
 };

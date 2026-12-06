@@ -1,12 +1,9 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_VanishAttack.h"
-#include "Abilities/Tasks/AbilityTask_WaitDelay.h"
-#include "AIController.h"
+#include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "Characters/SL_EnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
-#include "Kismet/KismetMathLibrary.h"
 #include "NavigationSystem.h"
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
@@ -21,14 +18,26 @@ USL_GA_Enemy_VanishAttack::USL_GA_Enemy_VanishAttack()
 	AttackWarpHalfAngle = 180.f;
 }
 
+bool USL_GA_Enemy_VanishAttack::CanActivateAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags,
+	const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags)) return false;
+
+	const AActor* Avatar = ActorInfo ? ActorInfo->AvatarActor.Get() : nullptr;
+	if (!Avatar) return false;
+
+	return !USL_FunctionLibrary::NativeDoesActorHaveTag(const_cast<AActor*>(Avatar), SL_GameplayTags::Enemy_Cooldown_VanishHold);
+}
+
 void USL_GA_Enemy_VanishAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	const FGameplayEventData* TriggerEventData)
 {
-	// The melee parent starts the swing immediately. This attack waits until the body comes back.
 	USL_EnemyGameplayAbility::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
 	bCooldownStarted = false;
+	bAppeared = false;
 
 	AActor* Avatar = GetAvatarActorFromActorInfo();
 	const bool bCannotStart = !Avatar || !MontageToPlay
@@ -39,70 +48,35 @@ void USL_GA_Enemy_VanishAttack::ActivateAbility(const FGameplayAbilitySpecHandle
 	if (bCannotStart)
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
-
 		return;
 	}
 
 	ListenForMeleeHit();
 
 	AActor* Target = GetBlackboardAttackTarget();
-
-	if (!Target)
+	if (!Target || !PlaceAtStrikeRange(Target))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
-
 		return;
-	}
-
-	if (APawn* EnemyPawn = Cast<APawn>(Avatar))
-	{
-		if (AAIController* AIController = Cast<AAIController>(EnemyPawn->GetController()))
-		{
-			AIController->StopMovement();
-		}
 	}
 
 	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
 	{
-		const FRotator LookAtRot = UKismetMathLibrary::FindLookAtRotation(
-			EnemyCharacter->GetActorLocation(),
-			Target->GetActorLocation()
-		);
-
-		EnemyCharacter->SetActorRotation(FRotator(0.f, LookAtRot.Yaw, 0.f));
+		EnemyCharacter->SetVanished(false);
 	}
 
-	if (TellTime <= 0.f)
-	{
-		BeginFade();
-
-		return;
-	}
-
-	UAbilityTask_WaitDelay* TellTask = UAbilityTask_WaitDelay::WaitDelay(this, TellTime);
-	if (!TellTask)
-	{
-		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
-
-		return;
-	}
-
-	TellTask->OnFinish.AddDynamic(this, &USL_GA_Enemy_VanishAttack::BeginFade);
-	TellTask->ReadyForActivation();
+	bAppeared = true;
+	PlayMeleeAttackMontage();
 }
 
 void USL_GA_Enemy_VanishAttack::EndAbility(const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	bool bReplicateEndAbility, bool bWasCancelled)
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(FadeTimer);
-	}
+	const bool bRevanish = !bWasCancelled && bAppeared;
+	const bool bStayOut = bWasCancelled && bAppeared;
+	const bool bStartCooldown = bAppeared && MontageToPlay && VanishCooldown > 0.f && !bCooldownStarted;
 
-	RestoreBody();
-
-	const bool bStartCooldown = MontageToPlay && VanishCooldown > 0.f && !bCooldownStarted;
 	if (bStartCooldown)
 	{
 		bCooldownStarted = true;
@@ -113,7 +87,25 @@ void USL_GA_Enemy_VanishAttack::EndAbility(const FGameplayAbilitySpecHandle Hand
 		}
 	}
 
+	USL_AbilitySystemComponent* AbilitySystem = nullptr;
+
+	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
+	{
+		AbilitySystem = EnemyCharacter->GetCharacterAbilitySystemComponent();
+
+		if (bStayOut)
+		{
+			EnemyCharacter->BeginVisibleWindow();
+		}
+	}
+
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+
+	// A finished swing drops them back into the vanished state. A hit leaves them out.
+	if (bRevanish && AbilitySystem)
+	{
+		AbilitySystem->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_EnterVanish);
+	}
 
 	// EndAbility clears timers on this ability, so the cooldown is started after it.
 	if (bStartCooldown)
@@ -131,126 +123,9 @@ void USL_GA_Enemy_VanishAttack::EndAbility(const FGameplayAbilitySpecHandle Hand
 	}
 }
 
-void USL_GA_Enemy_VanishAttack::BeginFade()
-{
-	if (!IsActive()) return;
-
-	HideBody();
-
-	if (FadeTime <= 0.f)
-	{
-		FinishVanishAndStrike();
-
-		return;
-	}
-
-	FadeElapsed = 0.f;
-
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().SetTimer(FadeTimer, this, &USL_GA_Enemy_VanishAttack::TickFade, 0.016f, true);
-	}
-}
-
-void USL_GA_Enemy_VanishAttack::TickFade()
-{
-	if (!IsActive())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			World->GetTimerManager().ClearTimer(FadeTimer);
-		}
-
-		return;
-	}
-
-	FadeElapsed += 0.016f;
-	const float Alpha = FMath::Clamp(FadeElapsed / FMath::Max(FadeTime, 0.01f), 0.f, 1.f);
-
-	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
-	{
-		EnemyCharacter->ApplyDissolveAmount(Alpha);
-	}
-
-	if (Alpha < 1.f) return;
-
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(FadeTimer);
-	}
-
-	FinishVanishAndStrike();
-}
-
-void USL_GA_Enemy_VanishAttack::FinishVanishAndStrike()
-{
-	if (!IsActive()) return;
-
-	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
-	{
-		EnemyCharacter->ApplyDissolveAmount(1.f);
-	}
-
-	if (!PlaceAtStrikeRange(GetBlackboardAttackTarget()))
-	{
-		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-
-		return;
-	}
-
-	RestoreBody();
-	PlayMeleeAttackMontage();
-}
-
-void USL_GA_Enemy_VanishAttack::HideBody()
-{
-	ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo();
-
-	if (!EnemyCharacter || bBodyHidden) return;
-
-	if (UCapsuleComponent* Capsule = EnemyCharacter->GetCapsuleComponent())
-	{
-		SavedCapsuleCollision = Capsule->GetCollisionEnabled();
-		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	}
-
-	if (UCharacterMovementComponent* Movement = EnemyCharacter->GetCharacterMovement())
-	{
-		Movement->StopMovementImmediately();
-		Movement->DisableMovement();
-	}
-
-	bBodyHidden = true;
-}
-
-void USL_GA_Enemy_VanishAttack::RestoreBody()
-{
-	ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo();
-
-	if (!EnemyCharacter) return;
-
-	EnemyCharacter->ApplyDissolveAmount(0.f);
-
-	if (!bBodyHidden) return;
-
-	if (UCapsuleComponent* Capsule = EnemyCharacter->GetCapsuleComponent())
-	{
-		Capsule->SetCollisionEnabled(SavedCapsuleCollision);
-	}
-
-	if (UCharacterMovementComponent* Movement = EnemyCharacter->GetCharacterMovement())
-	{
-		Movement->StopMovementImmediately();
-		Movement->SetMovementMode(MOVE_Walking);
-	}
-
-	bBodyHidden = false;
-}
-
 bool USL_GA_Enemy_VanishAttack::PlaceAtStrikeRange(AActor* Target)
 {
 	ACharacter* EnemyCharacter = Cast<ACharacter>(GetAvatarActorFromActorInfo());
-
 	if (!EnemyCharacter || !Target) return false;
 
 	const FVector TargetLocation = Target->GetActorLocation();
@@ -266,7 +141,6 @@ bool USL_GA_Enemy_VanishAttack::PlaceAtStrikeRange(AActor* Target)
 	}
 
 	UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(EnemyCharacter->GetWorld());
-
 	const float CapsuleHalfHeight = EnemyCharacter->GetCapsuleComponent()
 		? EnemyCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()
 		: 0.f;
@@ -282,7 +156,6 @@ bool USL_GA_Enemy_VanishAttack::PlaceAtStrikeRange(AActor* Target)
 		if (NavSystem)
 		{
 			FNavLocation ProjectedLocation;
-
 			if (!NavSystem->ProjectPointToNavigation(DesiredLocation, ProjectedLocation, FVector(120.f, 120.f, 200.f)))
 			{
 				continue;
@@ -296,7 +169,6 @@ bool USL_GA_Enemy_VanishAttack::PlaceAtStrikeRange(AActor* Target)
 
 		const FRotator FaceTarget = (TargetLocation - EnemyCharacter->GetActorLocation()).Rotation();
 		EnemyCharacter->SetActorRotation(FRotator(0.f, FaceTarget.Yaw, 0.f));
-
 		return true;
 	}
 
