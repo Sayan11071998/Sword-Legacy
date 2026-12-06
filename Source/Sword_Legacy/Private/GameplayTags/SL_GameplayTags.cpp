@@ -88,6 +88,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Block, "Enemy.Ability.Block");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SideDodge, "Enemy.Ability.SideDodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_DashAttack, "Enemy.Ability.DashAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_VanishAttack, "Enemy.Ability.VanishAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo, "Enemy.Ability.Combo");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
 	
@@ -108,6 +109,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_TookDamage, "Enemy.Status.TookDamage");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Dodge, "Enemy.Cooldown.Dodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_DashAttack, "Enemy.Cooldown.DashAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishAttack, "Enemy.Cooldown.VanishAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Combo, "Enemy.Cooldown.Combo");
 	
 	/** Shared Tags **/
