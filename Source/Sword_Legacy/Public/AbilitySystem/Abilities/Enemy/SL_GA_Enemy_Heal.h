@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystem/Abilities/SL_EnemyGameplayAbility.h"
+
+class UGameplayEffect;
+
 #include "SL_GA_Enemy_Heal.generated.h"
 
 UCLASS()
@@ -22,6 +25,6 @@ protected:
 	) override;
 	// ~ End UGameplayAbility Interface
 
-	UPROPERTY(EditDefaultsOnly, Category = "Heal", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float HealPercentOfMax = 0.2f;
+	UPROPERTY(EditDefaultsOnly, Category = "Heal")
+	TSubclassOf<UGameplayEffect> HealEffectClass;
 };

@@ -116,7 +116,6 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishAttack, "Enemy.Cooldown.VanishAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishHold, "Enemy.Cooldown.VanishHold");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_StayVisible, "Enemy.Cooldown.StayVisible");
-	UE_DEFINE_GAMEPLAY_TAG(Enemy_SetByCaller_Heal, "Enemy.SetByCaller.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Combo, "Enemy.Cooldown.Combo");
 	
 	/** Shared Tags **/
