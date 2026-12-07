@@ -92,6 +92,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_EnterVanish, "Enemy.Ability.EnterVanish");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Reveal, "Enemy.Ability.Reveal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo, "Enemy.Ability.Combo");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Heal, "Enemy.Ability.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Weapon, "Enemy.Weapon");
@@ -115,6 +116,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishAttack, "Enemy.Cooldown.VanishAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishHold, "Enemy.Cooldown.VanishHold");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_StayVisible, "Enemy.Cooldown.StayVisible");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_SetByCaller_Heal, "Enemy.SetByCaller.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Combo, "Enemy.Cooldown.Combo");
 	
 	/** Shared Tags **/
