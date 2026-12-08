@@ -55,6 +55,12 @@ void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpe
 
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
 
+	if (!UnblockableHitReactMontage)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
+
 	if (Attacker)
 	{
 		if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
@@ -106,19 +112,6 @@ void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpe
 		PlayMontageTask->OnInterrupted.AddDynamic(this, &USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished);
 		PlayMontageTask->OnCancelled.AddDynamic(this, &USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished);
 		PlayMontageTask->ReadyForActivation();
-		
-		return;
-	}
-
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().SetTimer(
-			HitReactFallbackTimerHandle,
-			this,
-			&USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished,
-			HitReactFallbackDuration,
-			false
-		);
 	}
 }
 

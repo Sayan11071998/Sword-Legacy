@@ -57,6 +57,13 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
 	UAnimMontage* SelectedMontage = SelectHitReactMontage(Attacker);
 
+	// No flinch montage means this enemy tanks the hit. The under-attack effect would still block the next swing.
+	if (!SelectedMontage)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
+
 	if (bFaceAttacker && Attacker && !IsDirectionalHitReactMontage(SelectedMontage))
 	{
 		if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
@@ -105,16 +112,7 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 		PlayMontageTask->OnCancelled.AddDynamic(this, &USL_GA_Enemy_HitReactBase::OnHitReactFinished);
 		PlayMontageTask->ReadyForActivation();
 		ApplyHitReactPushback(Attacker);
-		return;
 	}
-	
-	GetWorld()->GetTimerManager().SetTimer(
-		HitReactFallbackTimerHandle,
-		this,
-		&USL_GA_Enemy_HitReactBase::OnHitReactFinished,
-		HitReactFallbackDuration,
-		false
-	);
 }
 
 void USL_GA_Enemy_HitReactBase::EndAbility(const FGameplayAbilitySpecHandle Handle,

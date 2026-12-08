@@ -516,6 +516,15 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
 	if (!AbilitySystemComponent) return false;
 
+	TArray<FGameplayAbilitySpec*> BlockSpecs;
+	AbilitySystemComponent->GetActivatableGameplayAbilitySpecsByAllMatchingTags(
+		SL_GameplayTags::Enemy_Ability_Block.GetTag().GetSingleTagContainer(),
+		BlockSpecs
+	);
+
+	// The giant has no block. Cancelling here was cutting off the swing and then failing to block.
+	if (BlockSpecs.IsEmpty()) return false;
+
 	FGameplayTagContainer AttackTags;
 	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_Melee);
 	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
