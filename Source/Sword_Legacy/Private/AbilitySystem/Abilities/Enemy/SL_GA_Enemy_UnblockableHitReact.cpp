@@ -17,6 +17,10 @@ USL_GA_Enemy_UnblockableHitReact::USL_GA_Enemy_UnblockableHitReact()
 	AbilityTriggers.Add(TriggerData);
 
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Block);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+
+	// Lethal damage adds the death tag before this event is sent. Let the death montage keep the body.
+	ActivationBlockedTags.AddTag(SL_GameplayTags::Shared_Status_Death);
 }
 
 void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
@@ -25,7 +29,37 @@ void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpe
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
+	if (const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		if (AbilitySystem->HasMatchingGameplayTag(SL_GameplayTags::Shared_Status_Death))
+		{
+			EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+			return;
+		}
+	}
+
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer TagsToCancel;
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
+	}
+
+	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
+	{
+		if (EnemyCharacter->IsVanished())
+		{
+			EnemyCharacter->BeginVisibleWindow();
+		}
+	}
+
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
+
+	if (!UnblockableHitReactMontage)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
 
 	if (Attacker)
 	{
@@ -78,19 +112,6 @@ void USL_GA_Enemy_UnblockableHitReact::ActivateAbility(const FGameplayAbilitySpe
 		PlayMontageTask->OnInterrupted.AddDynamic(this, &USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished);
 		PlayMontageTask->OnCancelled.AddDynamic(this, &USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished);
 		PlayMontageTask->ReadyForActivation();
-		
-		return;
-	}
-
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().SetTimer(
-			HitReactFallbackTimerHandle,
-			this,
-			&USL_GA_Enemy_UnblockableHitReact::OnHitReactFinished,
-			HitReactFallbackDuration,
-			false
-		);
 	}
 }
 

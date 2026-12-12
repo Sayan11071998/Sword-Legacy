@@ -18,6 +18,10 @@ USL_GA_Enemy_HitReactBase::USL_GA_Enemy_HitReactBase()
 
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_Block);
 	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_ParryRebound);
+	CancelAbilitiesWithTag.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+
+	// Lethal damage adds the death tag before this event is sent. Let the death montage keep the body.
+	ActivationBlockedTags.AddTag(SL_GameplayTags::Shared_Status_Death);
 }
 
 void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
@@ -26,8 +30,39 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
+	if (const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		if (AbilitySystem->HasMatchingGameplayTag(SL_GameplayTags::Shared_Status_Death))
+		{
+			EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+			return;
+		}
+	}
+
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer TagsToCancel;
+		TagsToCancel.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+		AbilitySystem->CancelAbilities(&TagsToCancel, nullptr, this);
+	}
+
+	if (ASL_EnemyCharacter* EnemyCharacter = GetEnemyCharacterFromActorInfo())
+	{
+		if (EnemyCharacter->IsVanished())
+		{
+			EnemyCharacter->BeginVisibleWindow();
+		}
+	}
+
 	AActor* Attacker = TriggerEventData ? const_cast<AActor*>(TriggerEventData->Instigator.Get()) : nullptr;
 	UAnimMontage* SelectedMontage = SelectHitReactMontage(Attacker);
+
+	// No flinch montage means this enemy tanks the hit. The under-attack effect would still block the next swing.
+	if (!SelectedMontage)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
 
 	if (bFaceAttacker && Attacker && !IsDirectionalHitReactMontage(SelectedMontage))
 	{
@@ -77,16 +112,7 @@ void USL_GA_Enemy_HitReactBase::ActivateAbility(const FGameplayAbilitySpecHandle
 		PlayMontageTask->OnCancelled.AddDynamic(this, &USL_GA_Enemy_HitReactBase::OnHitReactFinished);
 		PlayMontageTask->ReadyForActivation();
 		ApplyHitReactPushback(Attacker);
-		return;
 	}
-	
-	GetWorld()->GetTimerManager().SetTimer(
-		HitReactFallbackTimerHandle,
-		this,
-		&USL_GA_Enemy_HitReactBase::OnHitReactFinished,
-		HitReactFallbackDuration,
-		false
-	);
 }
 
 void USL_GA_Enemy_HitReactBase::EndAbility(const FGameplayAbilitySpecHandle Handle,

@@ -36,15 +36,7 @@ void USL_GA_Enemy_MeleeAttack_Base::ActivateAbility(const FGameplayAbilitySpecHa
 		}
 	}
 	
-	UAbilityTask_WaitGameplayEvent* WaitGameplayEventTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
-		this,
-		SL_GameplayTags::Shared_Event_MeleeHit,
-		nullptr,
-		false,
-		true
-	);
-	WaitGameplayEventTask->EventReceived.AddDynamic(this, &USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage);
-	WaitGameplayEventTask->ReadyForActivation();
+	ListenForMeleeHit();
 	
 	bool bIsUnblockable = false;
 	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo())
@@ -73,6 +65,22 @@ void USL_GA_Enemy_MeleeAttack_Base::ActivateAbility(const FGameplayAbilitySpecHa
 	{
 		PlayMeleeAttackMontage();
 	}
+}
+
+void USL_GA_Enemy_MeleeAttack_Base::ListenForMeleeHit()
+{
+	UAbilityTask_WaitGameplayEvent* WaitGameplayEventTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
+		this,
+		SL_GameplayTags::Shared_Event_MeleeHit,
+		nullptr,
+		false,
+		true
+	);
+
+	if (!WaitGameplayEventTask) return;
+
+	WaitGameplayEventTask->EventReceived.AddDynamic(this, &USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage);
+	WaitGameplayEventTask->ReadyForActivation();
 }
 
 void USL_GA_Enemy_MeleeAttack_Base::PlayMeleeAttackMontage()

@@ -134,6 +134,24 @@ void USL_GA_Player_TargetLock::TryLockOnTarget()
 	}
 }
 
+void USL_GA_Player_TargetLock::RetargetFromVanishedActor()
+{
+	AActor* VanishedActor = CurrentLockedActor;
+	GetAvailableActorsToLock();
+	AvailableActorsToLock.Remove(VanishedActor);
+
+	CurrentLockedActor = GetNearestTargetFromAvailableActors(AvailableActorsToLock);
+
+	if (!CurrentLockedActor)
+	{
+		CancelTargetLockAbility();
+		return;
+	}
+
+	DrawTargetLockWidget();
+	SetTargetLockWidgetPosition();
+}
+
 void USL_GA_Player_TargetLock::GetAvailableActorsToLock()
 {
 	AvailableActorsToLock.Empty();
@@ -158,10 +176,12 @@ void USL_GA_Player_TargetLock::GetAvailableActorsToLock()
 	{
 		if (AActor* HitActor = TraceHit.GetActor())
 		{
-			if (HitActor != GetPlayerCharacterFromActorInfo())
-			{
-				AvailableActorsToLock.AddUnique(HitActor);
-			}
+			if (HitActor == GetPlayerCharacterFromActorInfo()) continue;
+
+			if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Shared_Status_Death)) continue;
+			if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Enemy_Status_Vanished)) continue;
+
+			AvailableActorsToLock.AddUnique(HitActor);
 		}
 	}
 }
@@ -289,6 +309,12 @@ void USL_GA_Player_TargetLock::OnTargetLockTick(float DeltaTime)
 		USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Shared_Status_Death))
 	{
 		CancelTargetLockAbility();
+		return;
+	}
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(CurrentLockedActor, SL_GameplayTags::Enemy_Status_Vanished))
+	{
+		RetargetFromVanishedActor();
 		return;
 	}
 	
