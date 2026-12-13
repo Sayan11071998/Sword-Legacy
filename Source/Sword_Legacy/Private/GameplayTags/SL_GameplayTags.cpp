@@ -81,7 +81,11 @@ namespace SL_GameplayTags
 	
 	/** Enemy Tags **/
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee, "Enemy.Ability.Melee");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee_One, "Enemy.Ability.Melee.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee_Two, "Enemy.Ability.Melee.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee, "Enemy.Ability.HeavyMelee");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee_One, "Enemy.Ability.HeavyMelee.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee_Two, "Enemy.Ability.HeavyMelee.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Ranged, "Enemy.Ability.Ranged");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SummonEnemies, "Enemy.Ability.SummonEnemies");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SpawnStone, "Enemy.Ability.SpawnStone");
@@ -92,6 +96,8 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_EnterVanish, "Enemy.Ability.EnterVanish");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Reveal, "Enemy.Ability.Reveal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo, "Enemy.Ability.Combo");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_One, "Enemy.Ability.Combo.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_Two, "Enemy.Ability.Combo.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Heal, "Enemy.Ability.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
 	
