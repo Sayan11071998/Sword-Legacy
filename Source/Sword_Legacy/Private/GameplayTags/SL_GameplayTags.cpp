@@ -68,6 +68,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Active, "Player.Status.Rage.Active");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Full, "Player.Status.Rage.Full");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_None, "Player.Status.Rage.None");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_PresentationLock, "Player.Status.PresentationLock");
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Attacking, "Player.ActionState.Attacking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Dodging, "Player.ActionState.Dodging");
@@ -75,6 +76,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_LockOn, "Player.ActionState.LockOn");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavyBlink, "Player.ActionState.RageHeavyBlink");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavenlyStrike, "Player.ActionState.RageHeavenlyStrike");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_BossPhaseIntro, "Player.ActionState.BossPhaseIntro");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light, "Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy, "Player.SetByCaller.AttackType.Heavy");
@@ -99,6 +101,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_One, "Enemy.Ability.Combo.One");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_Two, "Enemy.Ability.Combo.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Heal, "Enemy.Ability.Heal");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_PhaseIntro, "Enemy.Ability.PhaseIntro");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Weapon, "Enemy.Weapon");
