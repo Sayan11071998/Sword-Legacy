@@ -1,8 +1,10 @@
 #include "Cameras/SL_ActionStateCameraDirector.h"
 #include "Build/CameraBuildLog.h"
 #include "Characters/SL_PlayerCharacter.h"
+#include "Core/CameraDirectorEvaluator.h"
 #include "Core/CameraEvaluationContext.h"
 #include "Core/CameraRigAsset.h"
+#include "Core/CameraRigInstanceID.h"
 #include "Core/CameraRigTransition.h"
 #include "Logging/TokenizedMessage.h"
 #include "Nodes/Blends/OrbitBlendCameraNode.h"
@@ -73,6 +75,13 @@ protected:
 
 		ActiveRig = RigToRun;
 		OutResult.Requests.Add(Request);
+
+		if (Director->GlobalCollisionCameraRig)
+		{
+			FCameraRigActivationDeactivationRequest GlobalRequest(Context, Director->GlobalCollisionCameraRig);
+			GlobalRequest.Layer = ECameraRigLayer::Global;
+			OutResult.Requests.Add(GlobalRequest);
+		}
 	}
 };
 
@@ -136,6 +145,11 @@ void USL_ActionStateCameraDirector::OnGatherRigUsageInfo(FCameraDirectorRigUsage
 		{
 			UsageInfo.CameraRigs.Add(Entry.CameraRig);
 		}
+	}
+
+	if (GlobalCollisionCameraRig)
+	{
+		UsageInfo.CameraRigs.Add(GlobalCollisionCameraRig);
 	}
 }
 
