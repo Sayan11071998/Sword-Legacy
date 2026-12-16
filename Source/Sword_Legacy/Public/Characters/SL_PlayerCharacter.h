@@ -28,6 +28,7 @@ public:
 	
 	// ~ Begin ACharacter Interface
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	// ~ End ACharacter Interface
 	
@@ -128,6 +129,15 @@ private:
 	void Input_AbilityInputRelease(FGameplayTag InInputTag);
 
 	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
+
+	// Idle / Moving / Sprinting for the Action State camera director. Only one is active.
+	void UpdateCameraLocomotionActionState();
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Locomotion", meta = (ClampMin = "0"))
+	float CameraMovingSpeedThreshold = 10.f;
+
+	bool bWantsToSprint = false;
+	FGameplayTag ActiveCameraLocomotionState;
 
 	int32 MeleeComboCount = 1;
 	

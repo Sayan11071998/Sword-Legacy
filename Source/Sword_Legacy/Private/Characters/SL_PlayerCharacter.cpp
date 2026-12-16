@@ -58,6 +58,15 @@ ASL_PlayerCharacter::ASL_PlayerCharacter()
 void ASL_PlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	UpdateCameraLocomotionActionState();
+}
+
+void ASL_PlayerCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	UpdateCameraLocomotionActionState();
 }
 
 void ASL_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -286,15 +295,52 @@ void ASL_PlayerCharacter::Input_Look(const FInputActionValue& InputActionValue)
 
 void ASL_PlayerCharacter::Input_SprintStarted(const FInputActionValue& InputActionValue)
 {
+	bWantsToSprint = true;
+
 	if (GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D() > 0.f)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = MaxSprintSpeed;
 	}
+
+	UpdateCameraLocomotionActionState();
 }
 
 void ASL_PlayerCharacter::Input_SprintCompleted(const FInputActionValue& InputActionValue)
 {
+	bWantsToSprint = false;
 	GetCharacterMovement()->MaxWalkSpeed = MaxWalkSpeed;
+	UpdateCameraLocomotionActionState();
+}
+
+void ASL_PlayerCharacter::UpdateCameraLocomotionActionState()
+{
+	const UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!Movement) return;
+
+	const float Speed2D = Movement->Velocity.Size2D();
+	const bool bHasMoveInput = Movement->GetCurrentAcceleration().SizeSquared2D() > 0.f;
+	const bool bIsMoving = Speed2D > CameraMovingSpeedThreshold || bHasMoveInput;
+
+	FGameplayTag DesiredState = SL_GameplayTags::Player_ActionState_Idle;
+
+	if (bIsMoving && bWantsToSprint && bHasMoveInput)
+	{
+		DesiredState = SL_GameplayTags::Player_ActionState_Sprinting;
+	}
+	else if (bIsMoving)
+	{
+		DesiredState = SL_GameplayTags::Player_ActionState_Moving;
+	}
+
+	if (ActiveCameraLocomotionState == DesiredState) return;
+
+	if (ActiveCameraLocomotionState.IsValid())
+	{
+		RemoveCameraActionState(ActiveCameraLocomotionState);
+	}
+
+	AddCameraActionState(DesiredState);
+	ActiveCameraLocomotionState = DesiredState;
 }
 
 void ASL_PlayerCharacter::Input_SwitchTargetTriggered(const FInputActionValue& InputActionValue)
