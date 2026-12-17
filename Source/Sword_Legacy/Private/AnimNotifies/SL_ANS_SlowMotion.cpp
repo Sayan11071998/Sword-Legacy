@@ -23,3 +23,8 @@ void USL_ANS_SlowMotion::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequen
 	
 	UGameplayStatics::SetGlobalTimeDilation(MeshComp, 1.f);
 }
+
+FString USL_ANS_SlowMotion::GetNotifyName_Implementation() const
+{
+	return TEXT("Slow Motion");
+}
