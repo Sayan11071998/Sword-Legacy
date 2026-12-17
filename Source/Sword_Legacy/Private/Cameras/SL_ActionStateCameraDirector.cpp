@@ -6,6 +6,7 @@
 #include "Core/CameraRigAsset.h"
 #include "Core/CameraRigInstanceID.h"
 #include "Core/CameraRigTransition.h"
+#include "GameplayTags/SL_GameplayTags.h"
 #include "Logging/TokenizedMessage.h"
 #include "Nodes/Blends/OrbitBlendCameraNode.h"
 #include "Nodes/Blends/SmoothBlendCameraNode.h"
@@ -16,6 +17,13 @@
 
 namespace UE::Cameras
 {
+
+static bool IsLocomotionCameraActionState(const FGameplayTag& ActionState)
+{
+	return ActionState == SL_GameplayTags::Player_ActionState_Idle
+		|| ActionState == SL_GameplayTags::Player_ActionState_Moving
+		|| ActionState == SL_GameplayTags::Player_ActionState_Sprinting;
+}
 
 class FSL_ActionStateCameraDirectorEvaluator : public FCameraDirectorEvaluator
 {
@@ -39,18 +47,37 @@ protected:
 
 		ASL_PlayerCharacter* Player = Cast<ASL_PlayerCharacter>(OwnerComponent ? OwnerComponent->GetOwner() : Owner);
 
-		UCameraRigAsset* RigToRun = Director->DefaultCameraRig;
+		// Combat / cinematic states win over Idle/Moving/Sprinting even if locomotion is listed first.
+		UCameraRigAsset* RigToRun = nullptr;
+		UCameraRigAsset* LocomotionRig = nullptr;
 
 		if (Player)
 		{
 			for (const FSL_CameraRigByActionState& Entry : Director->ActionStateRigs)
 			{
-				if (Entry.CameraRig && Entry.ActionState.IsValid() && Player->GetCameraActionStates().HasTagExact(Entry.ActionState))
+				if (!Entry.CameraRig || !Entry.ActionState.IsValid()) continue;
+
+				if (!Player->GetCameraActionStates().HasTagExact(Entry.ActionState)) continue;
+
+				if (IsLocomotionCameraActionState(Entry.ActionState))
 				{
-					RigToRun = Entry.CameraRig;
-					break;
+					if (!LocomotionRig)
+					{
+						LocomotionRig = Entry.CameraRig;
+					}
+
+					continue;
 				}
+
+				RigToRun = Entry.CameraRig;
+
+				break;
 			}
+		}
+
+		if (!RigToRun)
+		{
+			RigToRun = LocomotionRig ? LocomotionRig : Director->DefaultCameraRig.Get();
 		}
 
 		if (!RigToRun) return;
