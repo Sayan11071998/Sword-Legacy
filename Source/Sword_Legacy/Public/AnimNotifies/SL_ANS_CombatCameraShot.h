@@ -3,10 +3,11 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimNotifies/AnimNotifyState.h"
 #include "GameplayTagContainer.h"
-#include "SL_ANS_SpecialDashCamera.generated.h"
+#include "SL_ANS_CombatCameraShot.generated.h"
 
-UCLASS(meta = (DisplayName = "SL ANS Special Dash Camera"))
-class SWORD_LEGACY_API USL_ANS_SpecialDashCamera : public UAnimNotifyState
+// Side Fixed Combat shot for any montage. Set Action State Tag per use (SpecialDash, rage, etc.).
+UCLASS(meta = (DisplayName = "SL ANS Combat Camera Shot"))
+class SWORD_LEGACY_API USL_ANS_CombatCameraShot : public UAnimNotifyState
 {
 	GENERATED_BODY()
 
@@ -29,10 +30,10 @@ public:
 	// ~ End UAnimNotifyState Interface
 
 protected:
+	// Required. Wire this Action State on CA_Player to a Fixed Combat camera rig.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (Categories = "Player.ActionState"))
 	FGameplayTag ActionStateTag;
 
-	// Distance beside the fight line (player → look-at).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "50"))
 	float SideDistance = 380.f;
 
@@ -45,7 +46,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")
 	bool bPreferRightSide = true;
 
-	// How far ahead of the player to aim when no soft-lock target is found.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0"))
 	float ForwardLookDistance = 250.f;
 };
