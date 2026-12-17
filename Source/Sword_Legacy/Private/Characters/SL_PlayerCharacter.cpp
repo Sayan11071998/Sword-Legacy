@@ -1,23 +1,29 @@
 #include "Characters/SL_PlayerCharacter.h"
-#include "EnhancedInputSubsystems.h"
-#include "UserSettings/EnhancedInputUserSettings.h"
+#include "AbilitySystem/Abilities/Player/SL_GA_Player_TargetLock.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
-#include "Components/CapsuleComponent.h"
-#include "Camera/PlayerCameraManager.h"
-#include "GameFramework/SpringArmComponent.h"
-#include "Camera/CameraComponent.h"
-#include "GameFramework/GameplayCameraComponent.h"
-#include "Components/Combat/SL_PlayerCombatComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "Input/SL_EnhancedInputComponent.h"
-#include "Input/SL_DataAsset_InputConfig.h"
-#include "GameplayTags/SL_GameplayTags.h"
-#include "DataAssets/StartupData/SL_DataAsset_StartupData_Player.h"
-#include "Components/UI/SL_PlayerUIComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
-#include "Utilities/SL_FunctionLibrary.h"
+#include "AbilitySystemComponent.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Characters/SL_EnemyCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/Combat/SL_PlayerCombatComponent.h"
+#include "Components/UI/SL_PlayerUIComponent.h"
 #include "Controllers/SL_PlayerController.h"
+#include "DataAssets/StartupData/SL_DataAsset_StartupData_Player.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameplayCameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GameplayTags/SL_GameplayTags.h"
+#include "Input/SL_DataAsset_InputConfig.h"
+#include "Input/SL_EnhancedInputComponent.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Settings/SL_GameUserSettings.h"
+#include "UserSettings/EnhancedInputUserSettings.h"
+#include "Utilities/SL_FunctionLibrary.h"
 
 namespace
 {
@@ -67,6 +73,7 @@ void ASL_PlayerCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	UpdateCameraLocomotionActionState();
+	UpdateSoftCombatCameraFraming(DeltaSeconds);
 }
 
 void ASL_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -281,6 +288,11 @@ void ASL_PlayerCharacter::Input_Move(const FInputActionValue& InputActionValue)
 void ASL_PlayerCharacter::Input_Look(const FInputActionValue& InputActionValue)
 {
 	const FVector2D LookAxisVectorVector = InputActionValue.Get<FVector2D>();
+
+	if (!LookAxisVectorVector.IsNearlyZero() && GetWorld())
+	{
+		LastSoftCombatFramingLookInputTime = GetWorld()->GetTimeSeconds();
+	}
 	
 	if (LookAxisVectorVector.X != 0.f)
 	{
@@ -341,6 +353,141 @@ void ASL_PlayerCharacter::UpdateCameraLocomotionActionState()
 
 	AddCameraActionState(DesiredState);
 	ActiveCameraLocomotionState = DesiredState;
+}
+
+bool ASL_PlayerCharacter::ShouldApplySoftCombatCameraFraming() const
+{
+	if (!bEnableSoftCombatCameraFraming || !Controller) return false;
+
+	if (bHasFixedCombatCamera) return false;
+
+	if (!ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_Attacking)) return false;
+
+	// Hard lock and cinematic shots own the framing themselves.
+	if (ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_LockOn)
+		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_SpecialDash)
+		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavyBlink)
+		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike)
+		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_BossPhaseIntro))
+	{
+		return false;
+	}
+
+	if (!GetWorld()) return false;
+
+	return (GetWorld()->GetTimeSeconds() - LastSoftCombatFramingLookInputTime) >= SoftCombatFramingInputCooldown;
+}
+
+AActor* ASL_PlayerCharacter::FindSoftCombatCameraFocusTarget() const
+{
+	if (const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
+	{
+		for (const FGameplayAbilitySpec& AbilitySpec : AbilitySystem->GetActivatableAbilities())
+		{
+			if (!AbilitySpec.IsActive()) continue;
+
+			for (UGameplayAbility* Instance : AbilitySpec.GetAbilityInstances())
+			{
+				const USL_GA_Player_TargetLock* TargetLock = Cast<USL_GA_Player_TargetLock>(Instance);
+
+				if (!TargetLock || !TargetLock->IsActive()) continue;
+
+				if (AActor* LockedActor = TargetLock->GetCurrentLockedActor())
+				{
+					return LockedActor;
+				}
+			}
+		}
+	}
+
+	UWorld* World = GetWorld();
+	if (!World) return nullptr;
+
+	const AController* PlayerController = GetController();
+	FVector AimDirection = PlayerController
+		? PlayerController->GetControlRotation().Vector().GetSafeNormal2D()
+		: GetActorForwardVector().GetSafeNormal2D();
+
+	if (AimDirection.IsNearlyZero())
+	{
+		AimDirection = GetActorForwardVector().GetSafeNormal2D();
+	}
+
+	if (AimDirection.IsNearlyZero()) return nullptr;
+
+	TArray<FOverlapResult> Overlaps;
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(SL_SoftCombatCameraFocus), false, this);
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_Pawn);
+
+	World->OverlapMultiByObjectType(
+		Overlaps,
+		GetActorLocation(),
+		FQuat::Identity,
+		ObjectParams,
+		FCollisionShape::MakeSphere(SoftCombatFramingRange),
+		QueryParams
+	);
+
+	AActor* BestEnemy = nullptr;
+	float BestScore = TNumericLimits<float>::Max();
+
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		ASL_EnemyCharacter* Enemy = Cast<ASL_EnemyCharacter>(Overlap.GetActor());
+
+		if (!Enemy) continue;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(Enemy, SL_GameplayTags::Shared_Status_Death)) continue;
+
+		const FVector ToEnemy = Enemy->GetActorLocation() - GetActorLocation();
+		const float Distance = ToEnemy.Size2D();
+
+		if (Distance > SoftCombatFramingRange) continue;
+
+		const FVector Direction = ToEnemy.GetSafeNormal2D();
+
+		if (Direction.IsNearlyZero()) continue;
+
+		const float Dot = FVector::DotProduct(AimDirection, Direction);
+		const float AngleDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Dot, -1.f, 1.f)));
+
+		if (AngleDegrees > SoftCombatFramingHalfAngle) continue;
+
+		const float DistanceBias = SoftCombatFramingRange > 0.f ? (Distance / SoftCombatFramingRange) * 12.f : 0.f;
+		const float Score = AngleDegrees + DistanceBias;
+
+		if (Score < BestScore)
+		{
+			BestScore = Score;
+			BestEnemy = Enemy;
+		}
+	}
+
+	return BestEnemy;
+}
+
+void ASL_PlayerCharacter::UpdateSoftCombatCameraFraming(float DeltaSeconds)
+{
+	if (!ShouldApplySoftCombatCameraFraming()) return;
+
+	AActor* FocusTarget = FindSoftCombatCameraFocusTarget();
+
+	if (!FocusTarget) return;
+
+	AController* PlayerController = GetController();
+
+	if (!PlayerController) return;
+
+	const FVector LookAtLocation = FocusTarget->GetActorLocation() + FVector(0.f, 0.f, SoftCombatFramingLookAtHeight);
+	const FRotator DesiredRotation = UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), LookAtLocation);
+	const FRotator CurrentRotation = PlayerController->GetControlRotation();
+
+	const float PitchAlpha = FMath::Clamp(SoftCombatFramingPitchSpeed * DeltaSeconds / 90.f, 0.f, 1.f);
+	const float NewYaw = FMath::FixedTurn(CurrentRotation.Yaw, DesiredRotation.Yaw, SoftCombatFramingYawSpeed * DeltaSeconds);
+	const float NewPitch = FMath::Lerp(CurrentRotation.Pitch, DesiredRotation.Pitch, PitchAlpha);
+
+	PlayerController->SetControlRotation(FRotator(NewPitch, NewYaw, 0.f));
 }
 
 void ASL_PlayerCharacter::Input_SwitchTargetTriggered(const FInputActionValue& InputActionValue)

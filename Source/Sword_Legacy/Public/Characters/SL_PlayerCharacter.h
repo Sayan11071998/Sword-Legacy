@@ -133,11 +133,38 @@ private:
 	// Idle / Moving / Sprinting for the Action State camera director. Only one is active.
 	void UpdateCameraLocomotionActionState();
 
+	// Soft yaw/pitch bias toward a combat focus while attacking. Player look always wins after input.
+	void UpdateSoftCombatCameraFraming(float DeltaSeconds);
+	bool ShouldApplySoftCombatCameraFraming() const;
+	AActor* FindSoftCombatCameraFocusTarget() const;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Camera|Locomotion", meta = (ClampMin = "0"))
 	float CameraMovingSpeedThreshold = 10.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing")
+	bool bEnableSoftCombatCameraFraming = true;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing", meta = (ClampMin = "0"))
+	float SoftCombatFramingYawSpeed = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing", meta = (ClampMin = "0"))
+	float SoftCombatFramingPitchSpeed = 45.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing", meta = (ClampMin = "0"))
+	float SoftCombatFramingInputCooldown = 0.55f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing", meta = (ClampMin = "50"))
+	float SoftCombatFramingRange = 650.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing", meta = (ClampMin = "0", ClampMax = "180"))
+	float SoftCombatFramingHalfAngle = 80.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera|Soft Framing")
+	float SoftCombatFramingLookAtHeight = 70.f;
+
 	bool bWantsToSprint = false;
 	FGameplayTag ActiveCameraLocomotionState;
+	float LastSoftCombatFramingLookInputTime = -1000.f;
 
 	int32 MeleeComboCount = 1;
 	
