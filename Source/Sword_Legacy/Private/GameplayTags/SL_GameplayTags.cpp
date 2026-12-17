@@ -73,6 +73,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Idle, "Player.ActionState.Idle");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Moving, "Player.ActionState.Moving");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Sprinting, "Player.ActionState.Sprinting");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_SpecialDash, "Player.ActionState.SpecialDash");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Attacking, "Player.ActionState.Attacking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Dodging, "Player.ActionState.Dodging");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Parrying, "Player.ActionState.Parrying");
