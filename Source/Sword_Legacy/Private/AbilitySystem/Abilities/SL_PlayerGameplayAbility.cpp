@@ -5,6 +5,8 @@
 #include "Controllers/SL_PlayerController.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "AbilitySystemComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameplayTags/SL_GameplayTags.h"
@@ -141,13 +143,13 @@ void USL_PlayerGameplayAbility::ClearIncomingAttackWarnings()
 	WarnedEnemies.Reset();
 }
 
-void USL_PlayerGameplayAbility::SetupMeleeMotionWarp(FName WarpTargetName, float WarpDistance, float StopDistance, float HalfAngle)
+void USL_PlayerGameplayAbility::SetupMeleeMotionWarp(FName WarpTargetName, float WarpDistance, float ContactMargin, float HalfAngle)
 {
 	if (WarpTargetName.IsNone()) return;
 
 	ActiveWarpTargetName = WarpTargetName;
 	ActiveWarpDistance = WarpDistance;
-	ActiveWarpStopDistance = StopDistance;
+	ActiveMeleeContactMargin = ContactMargin;
 	ActiveWarpHalfAngle = HalfAngle;
 	bHasSoftLock = false;
 	SoftLockTarget = nullptr;
@@ -175,16 +177,22 @@ void USL_PlayerGameplayAbility::SetupMeleeMotionWarp(FName WarpTargetName, float
 				}
 			}
 		}
+		else
+		{
+			bHasSoftLock = true;
+			SoftLockTarget = LockedTarget;
+		}
+
+		if (USL_PlayerCombatComponent* CombatComp = GetPlayerCombatComponentFromActorInfo())
+		{
+			CombatComp->SetMeleeHitAssistTarget(SoftLockTarget.Get());
+		}
 	}
 
 	ApplyMeleeMotionWarp();
-	MaintainMeleeSpacing();
 
 	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
 	{
-		Player->OnCharacterMovementUpdated.RemoveDynamic(this, &USL_PlayerGameplayAbility::OnMeleeMovementUpdated);
-		Player->OnCharacterMovementUpdated.AddDynamic(this, &USL_PlayerGameplayAbility::OnMeleeMovementUpdated);
-
 		if (UMotionWarpingComponent* MotionWarping = Player->GetMotionWarpingComponent())
 		{
 			MotionWarping->OnPreUpdate.RemoveDynamic(this, &USL_PlayerGameplayAbility::OnMeleeWarpPreUpdate);
@@ -212,17 +220,11 @@ void USL_PlayerGameplayAbility::ClearMeleeMotionWarp()
 
 	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
 	{
-		Player->OnCharacterMovementUpdated.RemoveDynamic(this, &USL_PlayerGameplayAbility::OnMeleeMovementUpdated);
-		Player->SetAnimRootMotionTranslationScale(1.f);
-
 		if (UMotionWarpingComponent* MotionWarping = Player->GetMotionWarpingComponent())
 		{
 			MotionWarping->OnPreUpdate.RemoveDynamic(this, &USL_PlayerGameplayAbility::OnMeleeWarpPreUpdate);
-		}
 
-		if (!ActiveWarpTargetName.IsNone())
-		{
-			if (UMotionWarpingComponent* MotionWarping = Player->GetMotionWarpingComponent())
+			if (!ActiveWarpTargetName.IsNone())
 			{
 				MotionWarping->RemoveWarpTarget(ActiveWarpTargetName);
 			}
@@ -236,19 +238,22 @@ void USL_PlayerGameplayAbility::ClearMeleeMotionWarp()
 		SpacingModifier = nullptr;
 	}
 
+	if (USL_PlayerCombatComponent* CombatComp = GetPlayerCombatComponentFromActorInfo())
+	{
+		CombatComp->SetMeleeHitAssistTarget(nullptr);
+	}
+
 	ActiveWarpTargetName = NAME_None;
+	ActiveWarpDistance = 0.f;
+	ActiveMeleeContactMargin = 40.f;
+	ActiveWarpHalfAngle = 0.f;
 	bHasSoftLock = false;
 	SoftLockTarget = nullptr;
 }
 
-void USL_PlayerGameplayAbility::OnMeleeMovementUpdated(float /*DeltaSeconds*/, FVector /*OldLocation*/, FVector /*OldVelocity*/)
-{
-	MaintainMeleeSpacing();
-}
-
 void USL_PlayerGameplayAbility::OnMeleeWarpPreUpdate(UMotionWarpingComponent* MotionWarping)
 {
-	if (!MotionWarping || ActiveWarpTargetName.IsNone() || ActiveWarpStopDistance <= 0.f) return;
+	if (!MotionWarping || ActiveWarpTargetName.IsNone()) return;
 
 	const ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo();
 
@@ -356,63 +361,35 @@ FTransform USL_RootMotionModifier_MeleeSpacing::ProcessRootMotion(const FTransfo
 	return ClampedRootMotion;
 }
 
-void USL_PlayerGameplayAbility::MaintainMeleeSpacing()
-{
-	ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo();
-
-	if (!Player || ActiveWarpTargetName.IsNone() || ActiveWarpStopDistance <= 0.f) return;
-
-	AActor* Target = FindMeleeWarpTarget(Player, ActiveWarpDistance, ActiveWarpHalfAngle);
-
-	if (!Target)
-	{
-		Player->SetAnimRootMotionTranslationScale(1.f);
-		return;
-	}
-
-	const FVector PlayerLocation = Player->GetActorLocation();
-	FVector ToTarget = Target->GetActorLocation() - PlayerLocation;
-	ToTarget.Z = 0.f;
-
-	const float Distance = ToTarget.Size();
-	if (Distance > ActiveWarpStopDistance + 2.f)
-	{
-		Player->SetAnimRootMotionTranslationScale(1.f);
-		return;
-	}
-
-	if (Distance < ActiveWarpStopDistance)
-	{
-		FVector Direction = ToTarget.GetSafeNormal();
-		if (Direction.IsNearlyZero())
-		{
-			Direction = Player->GetActorForwardVector().GetSafeNormal2D();
-		}
-
-		if (!Direction.IsNearlyZero())
-		{
-			FVector HoldLocation = PlayerLocation - Direction * (ActiveWarpStopDistance - Distance);
-			HoldLocation.Z = PlayerLocation.Z;
-			Player->SetActorLocation(HoldLocation, false);
-		}
-	}
-
-	Player->SetAnimRootMotionTranslationScale(0.f);
-}
-
 void USL_PlayerGameplayAbility::ApplyMeleeMotionWarp()
 {
 	ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo();
+
 	if (!Player || ActiveWarpTargetName.IsNone()) return;
 
 	UMotionWarpingComponent* MotionWarping = Player->GetMotionWarpingComponent();
+
 	if (!MotionWarping) return;
 
+	USL_PlayerCombatComponent* CombatComp = GetPlayerCombatComponentFromActorInfo();
+
 	AActor* Target = FindMeleeWarpTarget(Player, ActiveWarpDistance, ActiveWarpHalfAngle);
+
 	if (!Target)
 	{
+		if (CombatComp)
+		{
+			CombatComp->SetMeleeHitAssistTarget(nullptr);
+		}
+
 		MotionWarping->RemoveWarpTarget(ActiveWarpTargetName);
+
 		return;
+	}
+
+	if (CombatComp)
+	{
+		CombatComp->SetMeleeHitAssistTarget(Target);
 	}
 
 	const FVector PlayerLocation = Player->GetActorLocation();
@@ -428,13 +405,53 @@ void USL_PlayerGameplayAbility::ApplyMeleeMotionWarp()
 		return;
 	}
 
-	// Stop short of the enemy, at the player's height. Also steps back when the swing starts too close.
-	FVector WarpLocation = Target->GetActorLocation() - Direction * ActiveWarpStopDistance;
+	const float StopDistance = ComputeMeleeStopDistance(Player, Target);
+
+	// Stop at capsule edge + blade margin so the swing still reaches the target.
+	FVector WarpLocation = Target->GetActorLocation() - Direction * StopDistance;
 	WarpLocation.Z = PlayerLocation.Z;
 
 	const FRotator WarpRotation(0.f, Direction.Rotation().Yaw, 0.f);
 
 	MotionWarping->AddOrUpdateWarpTargetFromLocationAndRotation(ActiveWarpTargetName, WarpLocation, WarpRotation);
+}
+
+float USL_PlayerGameplayAbility::ComputeMeleeStopDistance(const ASL_PlayerCharacter* Player, const AActor* Target) const
+{
+	float PlayerRadius = 42.f;
+
+	if (Player)
+	{
+		if (const UCapsuleComponent* PlayerCapsule = Player->GetCapsuleComponent())
+		{
+			PlayerRadius = PlayerCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float TargetRadius = 42.f;
+
+	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	{
+		if (const UCapsuleComponent* TargetCapsule = TargetCharacter->GetCapsuleComponent())
+		{
+			TargetRadius = TargetCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float ContactMargin = ActiveMeleeContactMargin;
+
+	// Older absolute stop distances (~130) convert to a blade contact margin so hits stay reliable.
+	if (ContactMargin > 80.f)
+	{
+		ContactMargin = 40.f;
+	}
+
+	return PlayerRadius + TargetRadius + FMath::Max(ContactMargin, 10.f);
+}
+
+float USL_PlayerGameplayAbility::GetActiveMeleeStopDistance()
+{
+	return ComputeMeleeStopDistance(GetPlayerCharacterFromActorInfo(), GetMeleeSpacingTarget());
 }
 
 TObjectPtr<AActor> USL_PlayerGameplayAbility::FindMeleeWarpTarget(const ASL_PlayerCharacter* Player, float WarpDistance, float HalfAngle) const
@@ -463,6 +480,7 @@ TObjectPtr<AActor> USL_PlayerGameplayAbility::FindMeleeWarpTarget(const ASL_Play
 	}
 
 	UWorld* World = Player->GetWorld();
+
 	if (!World) return nullptr;
 
 	TArray<FOverlapResult> Overlaps;
@@ -488,9 +506,11 @@ TObjectPtr<AActor> USL_PlayerGameplayAbility::FindMeleeWarpTarget(const ASL_Play
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
 		AActor* Enemy = Overlap.GetActor();
+
 		if (!IsEnemyInMeleeWarpRange(Player, Enemy, WarpDistance)) continue;
 
 		const FVector ToEnemy = (Enemy->GetActorLocation() - Player->GetActorLocation()).GetSafeNormal2D();
+
 		if (FVector::DotProduct(Forward, ToEnemy) < MinDot) continue;
 
 		const float DistanceSq = FVector::DistSquared2D(Player->GetActorLocation(), Enemy->GetActorLocation());
@@ -510,6 +530,7 @@ TObjectPtr<AActor> USL_PlayerGameplayAbility::FindSoftLockTarget(const ASL_Playe
 	if (!Player) return nullptr;
 
 	UWorld* World = Player->GetWorld();
+
 	if (!World) return nullptr;
 
 	const AController* Controller = Player->GetController();

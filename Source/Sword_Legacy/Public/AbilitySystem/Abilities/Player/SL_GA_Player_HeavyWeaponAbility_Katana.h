@@ -61,8 +61,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float SpecialHeavyWarpDistance = 600.f;
 
+	// Blade contact margin beyond capsule radii. Values above 80 are treated as legacy absolute stops and remapped
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
-	float SpecialHeavyStopDistance = 130.f;
+	float SpecialHeavyStopDistance = 40.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
 	float SpecialHeavyWarpHalfAngle = 80.f;

@@ -75,17 +75,13 @@ protected:
 	) override;
 	// ~ End UGameplayAbility Interface
 
-	void SetupMeleeMotionWarp(FName WarpTargetName, float WarpDistance, float StopDistance, float HalfAngle);
+	void SetupMeleeMotionWarp(FName WarpTargetName, float WarpDistance, float ContactMargin, float HalfAngle);
 
 private:
 	// Motion Warp
 	void ApplyMeleeMotionWarp();
 	void ClearMeleeMotionWarp();
 	void ClearIncomingAttackWarnings();
-	void MaintainMeleeSpacing();
-
-	UFUNCTION()
-	void OnMeleeMovementUpdated(float DeltaSeconds, FVector OldLocation, FVector OldVelocity);
 
 	UFUNCTION()
 	void OnMeleeWarpPreUpdate(UMotionWarpingComponent* MotionWarping);
@@ -95,6 +91,7 @@ private:
 	TObjectPtr<AActor> FindSoftLockTarget(const ASL_PlayerCharacter* Player, float WarpDistance, float HalfAngle) const;
 	TObjectPtr<AActor> FindLockedWarpTarget() const;
 	bool IsEnemyInMeleeWarpRange(const ASL_PlayerCharacter* Player, AActor* Enemy, float WarpDistance) const;
+	float ComputeMeleeStopDistance(const ASL_PlayerCharacter* Player, const AActor* Target) const;
 
 	TArray<TWeakObjectPtr<AActor>> WarnedEnemies;
 
@@ -103,7 +100,7 @@ private:
 	FTimerHandle MeleeWarpTimer;
 	FName ActiveWarpTargetName = NAME_None;
 	float ActiveWarpDistance = 0.f;
-	float ActiveWarpStopDistance = 0.f;
+	float ActiveMeleeContactMargin = 40.f;
 	float ActiveWarpHalfAngle = 0.f;
 	bool bHasSoftLock = false;
 	TWeakObjectPtr<AActor> SoftLockTarget;
@@ -112,5 +109,5 @@ private:
 	TWeakObjectPtr<ASL_PlayerController> CachedPlayerController;
 
 public:
-	FORCEINLINE float GetActiveMeleeStopDistance() const { return ActiveWarpStopDistance; }
+	float GetActiveMeleeStopDistance();
 };
