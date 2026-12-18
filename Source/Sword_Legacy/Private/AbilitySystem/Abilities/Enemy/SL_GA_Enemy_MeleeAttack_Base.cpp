@@ -5,10 +5,13 @@
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/Combat/SL_EnemyCombatComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "GameFramework/Character.h"
 #include "MotionWarpingComponent.h"
 #include "RootMotionModifier.h"
 #include "TimerManager.h"
@@ -171,6 +174,11 @@ void USL_GA_Enemy_MeleeAttack_Base::EndAbility(const FGameplayAbilitySpecHandle 
 		}
 	}
 
+	if (USL_EnemyCombatComponent* CombatComp = GetEnemyCombatComponentFromActorInfo())
+	{
+		CombatComp->SetMeleeHitAssistTarget(nullptr);
+	}
+
 	LastWarpDirection = FVector::ZeroVector;
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -208,6 +216,11 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 	UMotionWarpingComponent* MotionWarping = Enemy->GetMotionWarpingComponent();
 	if (!MotionWarping || !Target || Target == Enemy) return;
 
+	if (USL_EnemyCombatComponent* CombatComp = GetEnemyCombatComponentFromActorInfo())
+	{
+		CombatComp->SetMeleeHitAssistTarget(Target);
+	}
+
 	const FVector EnemyLocation = Enemy->GetActorLocation();
 	FVector ToTarget = Target->GetActorLocation() - EnemyLocation;
 	ToTarget.Z = 0.f;
@@ -224,11 +237,34 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 
 	if (Direction.IsNearlyZero()) return;
 
+	float EnemyRadius = 42.f;
+	if (const UCapsuleComponent* EnemyCapsule = Enemy->GetCapsuleComponent())
+	{
+		EnemyRadius = EnemyCapsule->GetScaledCapsuleRadius();
+	}
+
+	float TargetRadius = 42.f;
+	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	{
+		if (const UCapsuleComponent* TargetCapsule = TargetCharacter->GetCapsuleComponent())
+		{
+			TargetRadius = TargetCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float ContactMargin = AttackStopDistance;
+	if (ContactMargin > 80.f)
+	{
+		ContactMargin = 40.f;
+	}
+
+	const float StopDistance = EnemyRadius + TargetRadius + FMath::Max(ContactMargin, 10.f);
 	const float Distance = ToTarget.Size();
 	FVector WarpLocation;
-	if (Distance > AttackStopDistance)
+
+	if (Distance > StopDistance)
 	{
-		WarpLocation = Target->GetActorLocation() - Direction * AttackStopDistance;
+		WarpLocation = Target->GetActorLocation() - Direction * StopDistance;
 	}
 	else
 	{

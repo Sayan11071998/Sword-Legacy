@@ -16,7 +16,7 @@ USL_GA_Enemy_VanishAttack::USL_GA_Enemy_VanishAttack()
 	ActivationBlockedTags.AddTag(SL_GameplayTags::Enemy_Cooldown_VanishAttack);
 
 	AttackWarpDistance = 450.f;
-	AttackStopDistance = 140.f;
+	AttackStopDistance = 40.f;
 	AttackWarpHalfAngle = 180.f;
 }
 
