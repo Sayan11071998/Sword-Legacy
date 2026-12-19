@@ -12,7 +12,7 @@ USL_BTD_IsTargetAttacking::USL_BTD_IsTargetAttacking()
 	NodeName = TEXT("Is Target Attacking");
 
 	bInverseConditionCheck = false;
-	FlowAbortMode = EBTFlowAbortMode::Both;
+	FlowAbortMode = EBTFlowAbortMode::None;
 	INIT_DECORATOR_NODE_NOTIFY_FLAGS();
 
 	InTargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, InTargetActorKey), AActor::StaticClass());

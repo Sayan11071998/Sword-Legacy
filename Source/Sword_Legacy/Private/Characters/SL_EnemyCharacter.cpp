@@ -513,8 +513,9 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 {
 	if (!WantsToBlockIncomingAttack(Attacker)) return false;
 
-	// A committed heavy keeps going. Lights can still drop into a block.
+	// A committed swing keeps going. Block starts only before the attack begins.
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Unblockable)) return false;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return false;
 
 	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
 	if (!AbilitySystemComponent) return false;
