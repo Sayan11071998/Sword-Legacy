@@ -380,11 +380,6 @@ bool ASL_PlayerCharacter::ShouldApplySoftCombatCameraFraming() const
 
 TObjectPtr<AActor> ASL_PlayerCharacter::FindCombatCameraFocusTarget() const
 {
-	return FindSoftCombatCameraFocusTarget();
-}
-
-AActor* ASL_PlayerCharacter::FindSoftCombatCameraFocusTarget() const
-{
 	if (const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
 	{
 		for (const FGameplayAbilitySpec& AbilitySpec : AbilitySystem->GetActivatableAbilities())
@@ -487,7 +482,7 @@ void ASL_PlayerCharacter::UpdateSoftCombatCameraFraming(float DeltaSeconds)
 {
 	if (!ShouldApplySoftCombatCameraFraming()) return;
 
-	AActor* FocusTarget = FindSoftCombatCameraFocusTarget();
+	AActor* FocusTarget = FindCombatCameraFocusTarget();
 
 	if (!FocusTarget) return;
 
