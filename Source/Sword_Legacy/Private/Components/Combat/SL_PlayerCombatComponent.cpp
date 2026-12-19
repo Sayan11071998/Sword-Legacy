@@ -1,19 +1,10 @@
 #include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "Items/Weapons/SL_PlayerWeapon.h"
-#include "Items/Weapons/SL_WeaponBase.h"
 #include "AbilitySystemBlueprintLibrary.h"
-#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
-
-USL_PlayerCombatComponent::USL_PlayerCombatComponent()
-{
-	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = false;
-}
 
 void USL_PlayerCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
@@ -21,98 +12,12 @@ void USL_PlayerCombatComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 
 	if (!bWeaponCollisionActive) return;
 
-	UpdateWeaponMeleeTraces();
 	TrySpeculativeAssistHit();
 }
 
 void USL_PlayerCombatComponent::SetMeleeHitAssistTarget(AActor* Target)
 {
 	MeleeHitAssistTarget = Target;
-}
-
-TObjectPtr<AActor> USL_PlayerCombatComponent::GetMeleeHitAssistTarget() const
-{
-	return MeleeHitAssistTarget.Get();
-}
-
-void USL_PlayerCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnable)
-{
-	Super::ToggleCurrentEquippedWeaponCollision(bShouldEnable);
-
-	bWeaponCollisionActive = bShouldEnable;
-
-	if (bShouldEnable)
-	{
-		bHasLastWeaponTraceTransform = false;
-
-		if (ASL_WeaponBase* Weapon = GetCharacterCurrentEquippedWeapon())
-		{
-			if (UBoxComponent* CollisionBox = Weapon->GetWeaponCollisionBox())
-			{
-				LastWeaponTraceTransform = CollisionBox->GetComponentTransform();
-				bHasLastWeaponTraceTransform = true;
-			}
-		}
-
-		SetComponentTickEnabled(true);
-		UpdateWeaponMeleeTraces();
-		TrySpeculativeAssistHit();
-	}
-	else
-	{
-		SetComponentTickEnabled(false);
-		bHasLastWeaponTraceTransform = false;
-	}
-}
-
-void USL_PlayerCombatComponent::UpdateWeaponMeleeTraces()
-{
-	ASL_WeaponBase* Weapon = GetCharacterCurrentEquippedWeapon();
-
-	if (!Weapon) return;
-
-	UBoxComponent* CollisionBox = Weapon->GetWeaponCollisionBox();
-	UWorld* World = GetWorld();
-	APawn* OwnerPawn = GetOwningPawn();
-
-	if (!CollisionBox || !World || !OwnerPawn) return;
-
-	const FTransform CurrentTransform = CollisionBox->GetComponentTransform();
-	const FVector End = CurrentTransform.GetLocation();
-	const FVector Start = bHasLastWeaponTraceTransform ? LastWeaponTraceTransform.GetLocation() : End;
-	const FQuat Rotation = CurrentTransform.GetRotation();
-	const FVector BoxExtent = CollisionBox->GetScaledBoxExtent();
-
-	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(WeaponMeleeSweep), false, OwnerPawn);
-	QueryParams.AddIgnoredActor(Weapon);
-
-	FCollisionObjectQueryParams ObjectParams;
-	ObjectParams.AddObjectTypesToQuery(ECC_Pawn);
-
-	TArray<FHitResult> Hits;
-	World->SweepMultiByObjectType(
-		Hits,
-		Start,
-		End,
-		Rotation,
-		ObjectParams,
-		FCollisionShape::MakeBox(BoxExtent),
-		QueryParams
-	);
-
-	for (const FHitResult& Hit : Hits)
-	{
-		APawn* HitPawn = Cast<APawn>(Hit.GetActor());
-
-		if (!HitPawn || HitPawn == OwnerPawn) continue;
-
-		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
-
-		OnHitTargetActor(HitPawn);
-	}
-
-	LastWeaponTraceTransform = CurrentTransform;
-	bHasLastWeaponTraceTransform = true;
 }
 
 void USL_PlayerCombatComponent::TrySpeculativeAssistHit()
@@ -176,19 +81,19 @@ void USL_PlayerCombatComponent::TrySpeculativeAssistHit()
 void USL_PlayerCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
 	if (OverlappedActors.Contains(HitActor)) return;
-
+	
 	OverlappedActors.AddUnique(HitActor);
-
+	
 	FGameplayEventData Data;
 	Data.Instigator = GetOwningPawn();
 	Data.Target = HitActor;
-
+	
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 		GetOwningPawn(),
 		SL_GameplayTags::Shared_Event_MeleeHit,
 		Data
 	);
-
+	
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 		GetOwningPawn(),
 		SL_GameplayTags::Player_Event_HitPause,
