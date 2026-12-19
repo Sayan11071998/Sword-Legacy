@@ -41,7 +41,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Camera")
 	TArray<FSL_CameraRigByActionState> ActionStateRigs;
 
-	// Ashen/GASP pattern: Collision Push runs on the Global layer after the active main rig.
+	// Collision Push on the Global layer, after the active main rig.
 	UPROPERTY(EditAnywhere, Category = "Camera", meta = (UseSelfCameraRigPicker = true))
 	TObjectPtr<UCameraRigAsset> GlobalCollisionCameraRig;
 
