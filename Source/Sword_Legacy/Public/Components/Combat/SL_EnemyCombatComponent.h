@@ -8,10 +8,8 @@ UCLASS()
 class SWORD_LEGACY_API USL_EnemyCombatComponent : public USL_PawnCombatComponent
 {
 	GENERATED_BODY()
-
+	
 public:
-	USL_EnemyCombatComponent();
-
 	// ~ Begin UActorComponent Interface
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	// ~ End UActorComponent Interface
@@ -21,7 +19,7 @@ public:
 	// ~ End USL_PawnCombatComponent Interface
 
 	void SetMeleeHitAssistTarget(AActor* Target);
-
+	
 protected:
 	// ~ Begin USL_PawnCombatComponent Interface
 	virtual void ToggleCurrentEquippedWeaponCollision(bool bShouldEnable) override;
@@ -33,25 +31,18 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MeleeHit", meta = (ClampMin = "0"))
 	float MeleeHitAssistExtraRange = 40.f;
-
+	
 private:
+	// Melee Trace
 	void RefreshMeleeTraceTickState();
 	void UpdateActiveMeleeTraces();
-	void SweepCollisionBox(class UBoxComponent* CollisionBox, bool& bHasLastTransform, FTransform& LastTransform);
-	void CollectAlreadyOverlappingHits(UBoxComponent* CollisionBox);
 	void TrySpeculativeAssistHit();
 
 	bool bLeftHandCollisionActive = false;
 	bool bRightHandCollisionActive = false;
-	bool bWeaponCollisionActive = false;
-
 	bool bHasLastLeftHandTraceTransform = false;
 	bool bHasLastRightHandTraceTransform = false;
-	bool bHasLastWeaponTraceTransform = false;
-
 	FTransform LastLeftHandTraceTransform = FTransform::Identity;
 	FTransform LastRightHandTraceTransform = FTransform::Identity;
-	FTransform LastWeaponTraceTransform = FTransform::Identity;
-
 	TWeakObjectPtr<AActor> MeleeHitAssistTarget;
 };
