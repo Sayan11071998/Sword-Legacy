@@ -7,7 +7,7 @@
 
 class ASL_PlayerCharacter;
 
-// Live side combat shot: tracks the player↔enemy fight axis each tick. Set Action State Tag per use.
+// Live side combat shot. Set Action State Tag per use.
 UCLASS(meta = (DisplayName = "SL ANS Combat Camera Shot"))
 class SWORD_LEGACY_API USL_ANS_CombatCameraShot : public UAnimNotifyState
 {
@@ -38,9 +38,10 @@ public:
 	virtual FString GetNotifyName_Implementation() const override;
 	// ~ End UAnimNotifyState Interface
 
-protected:
+private:
 	void ApplyLiveCombatCameraShot(ASL_PlayerCharacter* Player) const;
 
+protected:
 	// Required. Wire this Action State on CA_Player to a Fixed Combat camera rig.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (Categories = "Player.ActionState"))
 	FGameplayTag ActionStateTag;
@@ -60,11 +61,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0"))
 	float ForwardLookDistance = 250.f;
 
-	// 0 = look at player, 1 = look at enemy. Higher keeps the strike nearer frame center
+	// 0 looks at the player. 1 looks at the enemy.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0", ClampMax = "1"))
 	float LookAtEnemyBias = 0.6f;
 
-	// Keep the camera orbiting the fight midpoint while the notify runs
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")
 	bool bUpdateEveryFrame = true;
 };

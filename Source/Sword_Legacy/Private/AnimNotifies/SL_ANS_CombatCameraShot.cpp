@@ -1,6 +1,7 @@
 #include "AnimNotifies/SL_ANS_CombatCameraShot.h"
 #include "Characters/SL_PlayerCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
 
 void USL_ANS_CombatCameraShot::NotifyBegin(
 	USkeletalMeshComponent* MeshComp,
@@ -11,6 +12,9 @@ void USL_ANS_CombatCameraShot::NotifyBegin(
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
 
 	if (!ActionStateTag.IsValid()) return;
+
+	const UWorld* World = MeshComp ? MeshComp->GetWorld() : nullptr;
+	if (!World || !World->IsGameWorld()) return;
 
 	ASL_PlayerCharacter* Player = MeshComp ? Cast<ASL_PlayerCharacter>(MeshComp->GetOwner()) : nullptr;
 
@@ -30,6 +34,9 @@ void USL_ANS_CombatCameraShot::NotifyTick(
 
 	if (!bUpdateEveryFrame || !ActionStateTag.IsValid()) return;
 
+	const UWorld* World = MeshComp ? MeshComp->GetWorld() : nullptr;
+	if (!World || !World->IsGameWorld()) return;
+
 	ASL_PlayerCharacter* Player = MeshComp ? Cast<ASL_PlayerCharacter>(MeshComp->GetOwner()) : nullptr;
 
 	if (!Player) return;
@@ -45,6 +52,9 @@ void USL_ANS_CombatCameraShot::NotifyEnd(
 	Super::NotifyEnd(MeshComp, Animation, EventReference);
 
 	if (!ActionStateTag.IsValid()) return;
+
+	const UWorld* World = MeshComp ? MeshComp->GetWorld() : nullptr;
+	if (!World || !World->IsGameWorld()) return;
 
 	ASL_PlayerCharacter* Player = MeshComp ? Cast<ASL_PlayerCharacter>(MeshComp->GetOwner()) : nullptr;
 
@@ -72,7 +82,6 @@ void USL_ANS_CombatCameraShot::ApplyLiveCombatCameraShot(ASL_PlayerCharacter* Pl
 		const FVector TargetLocation = FocusTarget->GetActorLocation();
 		FightAnchor = (PlayerLocation + TargetLocation) * 0.5f;
 
-		// Bias look-at toward the enemy so the strike lands nearer frame center.
 		LookAtLocation = FMath::Lerp(PlayerLocation, TargetLocation, FMath::Clamp(LookAtEnemyBias, 0.f, 1.f));
 		LookAtLocation.Z = FightAnchor.Z + LookAtHeightOffset;
 	}
