@@ -407,7 +407,7 @@ void USL_PlayerGameplayAbility::ApplyMeleeMotionWarp()
 
 	const float StopDistance = ComputeMeleeStopDistance(Player, Target);
 
-	// Stop at capsule edge + blade margin so the swing still reaches the target.
+	// Stop at capsule edge plus contact margin so the blade can still reach.
 	FVector WarpLocation = Target->GetActorLocation() - Direction * StopDistance;
 	WarpLocation.Z = PlayerLocation.Z;
 
