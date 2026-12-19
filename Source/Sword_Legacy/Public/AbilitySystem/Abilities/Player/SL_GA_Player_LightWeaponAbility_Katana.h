@@ -46,13 +46,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FGameplayTag AbilityInputTag;
 
+	// Motion Warp
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
 	FName SpecialLightWarpTargetName = TEXT("SpecialLightAttackTarget");
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float SpecialLightWarpDistance = 600.f;
 
-	// Blade contact margin beyond capsule radii.Values above 80 are treated as legacy absolute stops and remapped
+	// Contact margin beyond capsule radii. Values above 80 remap to 40.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float SpecialLightStopDistance = 40.f;
 

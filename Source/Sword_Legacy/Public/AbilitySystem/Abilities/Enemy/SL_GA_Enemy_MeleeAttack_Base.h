@@ -32,6 +32,15 @@ protected:
 		bool bWasCancelled
 	) override;
 	// ~ End UGameplayAbility Interface
+
+	void ListenForMeleeHit();
+	AActor* GetBlackboardAttackTarget() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Melee Attack")
+	void HandleApplyDamage(FGameplayEventData Payload);
+
+	UFUNCTION()
+	void PlayMeleeAttackMontage();
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Melee Attack")
 	TObjectPtr<UAnimMontage> MontageToPlay;
@@ -51,37 +60,29 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee Attack")
 	float UnblockableWarningDelay = 0.2f;
 
+	// Motion Warp
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
 	FName AttackWarpTargetName = TEXT("AttackTarget");
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float AttackWarpDistance = 350.f;
 
-	// Blade contact margin beyond capsule radii. Values above 80 are treated as legacy absolute stops and remapped
+	// Contact margin beyond capsule radii. Values above 80 remap to 40.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float AttackStopDistance = 40.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
 	float AttackWarpHalfAngle = 70.f;
 	
-	UFUNCTION(BlueprintCallable, Category = "Melee Attack")
-	void HandleApplyDamage(FGameplayEventData Payload);
-
-	void ListenForMeleeHit();
-
-	UFUNCTION()
-	void PlayMeleeAttackMontage();
-
-	AActor* GetBlackboardAttackTarget() const;
-	
 private:
 	// Motion Warp
 	void RefreshMeleeMotionWarp();
 	void ClearWarpModifiers() const;
-
-	UFUNCTION()
-	void OnMeleeAttackFinished();
+	float ComputeMeleeStopDistance(const AActor* Enemy, const AActor* Target) const;
 
 	FTimerHandle MeleeWarpTimer;
 	FVector LastWarpDirection = FVector::ZeroVector;
+
+	UFUNCTION()
+	void OnMeleeAttackFinished();
 };

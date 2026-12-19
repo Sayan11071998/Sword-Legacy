@@ -237,28 +237,7 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 
 	if (Direction.IsNearlyZero()) return;
 
-	float EnemyRadius = 42.f;
-	if (const UCapsuleComponent* EnemyCapsule = Enemy->GetCapsuleComponent())
-	{
-		EnemyRadius = EnemyCapsule->GetScaledCapsuleRadius();
-	}
-
-	float TargetRadius = 42.f;
-	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
-	{
-		if (const UCapsuleComponent* TargetCapsule = TargetCharacter->GetCapsuleComponent())
-		{
-			TargetRadius = TargetCapsule->GetScaledCapsuleRadius();
-		}
-	}
-
-	float ContactMargin = AttackStopDistance;
-	if (ContactMargin > 80.f)
-	{
-		ContactMargin = 40.f;
-	}
-
-	const float StopDistance = EnemyRadius + TargetRadius + FMath::Max(ContactMargin, 10.f);
+	const float StopDistance = ComputeMeleeStopDistance(Enemy, Target);
 	const float Distance = ToTarget.Size();
 	FVector WarpLocation;
 
@@ -276,6 +255,39 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 
 	const FRotator WarpRotation(0.f, Direction.Rotation().Yaw, 0.f);
 	MotionWarping->AddOrUpdateWarpTargetFromLocationAndRotation(AttackWarpTargetName, WarpLocation, WarpRotation);
+}
+
+float USL_GA_Enemy_MeleeAttack_Base::ComputeMeleeStopDistance(const AActor* Enemy, const AActor* Target) const
+{
+	float EnemyRadius = 42.f;
+
+	if (const ACharacter* EnemyCharacter = Cast<ACharacter>(Enemy))
+	{
+		if (const UCapsuleComponent* EnemyCapsule = EnemyCharacter->GetCapsuleComponent())
+		{
+			EnemyRadius = EnemyCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float TargetRadius = 42.f;
+
+	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	{
+		if (const UCapsuleComponent* TargetCapsule = TargetCharacter->GetCapsuleComponent())
+		{
+			TargetRadius = TargetCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float ContactMargin = AttackStopDistance;
+
+	// Older absolute stop distances (~140) convert to a blade contact margin so hits stay reliable.
+	if (ContactMargin > 80.f)
+	{
+		ContactMargin = 40.f;
+	}
+
+	return EnemyRadius + TargetRadius + FMath::Max(ContactMargin, 10.f);
 }
 
 AActor* USL_GA_Enemy_MeleeAttack_Base::GetBlackboardAttackTarget() const
