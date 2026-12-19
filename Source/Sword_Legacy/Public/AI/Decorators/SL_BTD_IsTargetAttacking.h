@@ -23,7 +23,7 @@ protected:
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
 	// ~ End UBTDecorator Interface
 
-	bool IsTargetAttacking(const AActor* TargetActor) const;
+	bool IsIncomingAttackActive(UBehaviorTreeComponent& OwnerComp) const;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "Condition")
