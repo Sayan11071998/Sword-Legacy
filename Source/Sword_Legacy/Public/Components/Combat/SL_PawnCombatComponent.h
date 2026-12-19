@@ -8,6 +8,7 @@
 
 struct FGameplayTag;
 class ASL_WeaponBase;
+class UBoxComponent;
 
 UCLASS()
 class SWORD_LEGACY_API USL_PawnCombatComponent : public USL_PawnExtensionComponentBase
@@ -15,6 +16,13 @@ class SWORD_LEGACY_API USL_PawnCombatComponent : public USL_PawnExtensionCompone
 	GENERATED_BODY()
 	
 public:
+	USL_PawnCombatComponent();
+
+	// ~ Begin UActorComponent Interface
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	// ~ End UActorComponent Interface
+
+	// Hit
 	virtual void OnHitTargetActor(AActor* HitActor);
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor);
 	
@@ -34,8 +42,17 @@ public:
 	FGameplayTag CurrentEquippedWeaponTag;
 	
 protected:
+	// Collision
 	virtual void ToggleCurrentEquippedWeaponCollision(bool bShouldEnable);
 	virtual void ToggleBodyCollisionBoxCollision(bool bShouldEnable, ESL_ToggleDamageType ToggleDamageType);
+
+	// Melee Trace
+	void SweepCollisionBox(UBoxComponent* CollisionBox, bool& bHasLastTransform, FTransform& LastTransform);
+	void CollectAlreadyOverlappingHits(UBoxComponent* CollisionBox);
+
+	bool bWeaponCollisionActive = false;
+	bool bHasLastWeaponTraceTransform = false;
+	FTransform LastWeaponTraceTransform = FTransform::Identity;
 	
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> OverlappedActors;
