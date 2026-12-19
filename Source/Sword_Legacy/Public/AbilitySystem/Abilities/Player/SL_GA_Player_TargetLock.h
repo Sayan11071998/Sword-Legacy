@@ -66,6 +66,7 @@ protected:
 private:
 	// Target Pick
 	void TryLockOnTarget();
+	void RetargetFromVanishedActor();
 	void GetAvailableActorsToLock();
 	TObjectPtr<AActor> GetNearestTargetFromAvailableActors(const TArray<TObjectPtr<AActor>>& InAvailableActors);
 	void GetAvailableActorsAroundTarget(TArray<TObjectPtr<AActor>>& OutActorsOnLeft, TArray<TObjectPtr<AActor>>& OutActorsOnRight);

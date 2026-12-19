@@ -64,12 +64,14 @@ void USL_AN_IncomingAttackWarning::Notify(USkeletalMeshComponent* MeshComp, UAni
 	{
 		ASL_EnemyCharacter* Enemy = Cast<ASL_EnemyCharacter>(Overlap.GetActor());
 
-		if (!Enemy || !Enemy->RespondToIncomingAttack(Attacker)) continue;
+		if (!Enemy) continue;
 
 		if (AttackAbility)
 		{
 			AttackAbility->WarnEnemyOfIncomingAttack(Enemy);
 		}
+
+		Enemy->RespondToIncomingAttack(Attacker);
 	}
 }
 

@@ -2,10 +2,19 @@
 #include "AbilitySystem/Abilities/Player/SL_GA_Player_ComboAttack.h"
 #include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Utilities/SL_FunctionLibrary.h"
 
 void USL_AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInputTag)
 {
 	if (!InInputTag.IsValid()) return;
+
+	if (AActor* AbilityAvatar = GetAvatarActor())
+	{
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(AbilityAvatar, SL_GameplayTags::Player_Status_PresentationLock))
+		{
+			return;
+		}
+	}
 	
 	for (const FGameplayAbilitySpec& AbilitySpec : GetActivatableAbilities())
 	{

@@ -68,27 +68,44 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Active, "Player.Status.Rage.Active");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_Full, "Player.Status.Rage.Full");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rage_None, "Player.Status.Rage.None");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_PresentationLock, "Player.Status.PresentationLock");
 
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Idle, "Player.ActionState.Idle");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Moving, "Player.ActionState.Moving");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Sprinting, "Player.ActionState.Sprinting");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_SpecialDash, "Player.ActionState.SpecialDash");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Attacking, "Player.ActionState.Attacking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Dodging, "Player.ActionState.Dodging");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_Parrying, "Player.ActionState.Parrying");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_LockOn, "Player.ActionState.LockOn");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavyBlink, "Player.ActionState.RageHeavyBlink");
 	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_RageHeavenlyStrike, "Player.ActionState.RageHeavenlyStrike");
+	UE_DEFINE_GAMEPLAY_TAG(Player_ActionState_BossPhaseIntro, "Player.ActionState.BossPhaseIntro");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light, "Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy, "Player.SetByCaller.AttackType.Heavy");
 	
 	/** Enemy Tags **/
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee, "Enemy.Ability.Melee");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee_One, "Enemy.Ability.Melee.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Melee_Two, "Enemy.Ability.Melee.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee, "Enemy.Ability.HeavyMelee");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee_One, "Enemy.Ability.HeavyMelee.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_HeavyMelee_Two, "Enemy.Ability.HeavyMelee.Two");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Ranged, "Enemy.Ability.Ranged");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SummonEnemies, "Enemy.Ability.SummonEnemies");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SpawnStone, "Enemy.Ability.SpawnStone");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Block, "Enemy.Ability.Block");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_SideDodge, "Enemy.Ability.SideDodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_DashAttack, "Enemy.Ability.DashAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_VanishAttack, "Enemy.Ability.VanishAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_EnterVanish, "Enemy.Ability.EnterVanish");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Reveal, "Enemy.Ability.Reveal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo, "Enemy.Ability.Combo");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_One, "Enemy.Ability.Combo.One");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Combo_Two, "Enemy.Ability.Combo.Two");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Heal, "Enemy.Ability.Heal");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_PhaseIntro, "Enemy.Ability.PhaseIntro");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Weapon, "Enemy.Weapon");
@@ -106,8 +123,12 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_IncomingAttack, "Enemy.Status.IncomingAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Dodging, "Enemy.Status.Dodging");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_TookDamage, "Enemy.Status.TookDamage");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Vanished, "Enemy.Status.Vanished");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Dodge, "Enemy.Cooldown.Dodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_DashAttack, "Enemy.Cooldown.DashAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishAttack, "Enemy.Cooldown.VanishAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishHold, "Enemy.Cooldown.VanishHold");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_StayVisible, "Enemy.Cooldown.StayVisible");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Combo, "Enemy.Cooldown.Combo");
 	
 	/** Shared Tags **/
@@ -135,6 +156,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Sounds_Death_Enemy_Serath, "GameplayCue.Sounds.Death.Enemy.Serath");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Sounds_Death_Enemy_Phase, "GameplayCue.Sounds.Death.Enemy.Phase");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Sounds_Death_Enemy_FrostGiant, "GameplayCue.Sounds.Death.Enemy.FrostGiant");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Sounds_Death_Enemy_Maniac, "GameplayCue.Sounds.Death.Enemy.Maniac");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Effects, "GameplayCue.Effects");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Effects_UnblockableWarning, "GameplayCue.Effects.UnblockableWarning");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Effects_Rage_Activating, "GameplayCue.Effects.Rage.Activating");

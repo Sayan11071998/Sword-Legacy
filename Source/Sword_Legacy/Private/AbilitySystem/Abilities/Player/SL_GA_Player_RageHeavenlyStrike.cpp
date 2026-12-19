@@ -41,6 +41,19 @@ void USL_GA_Player_RageHeavenlyStrike::ActivateAbility(const FGameplayAbilitySpe
 		return;
 	}
 
+	// Heavy rage must fully end first so its EndAbility cannot wipe this shot's Fixed Combat.
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer CancelTags;
+		CancelTags.AddTag(SL_GameplayTags::Player_Ability_RageHeavyBlink);
+		AbilitySystem->CancelAbilities(&CancelTags);
+	}
+
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavyBlink);
+	}
+
 	ResolveLightAttackDamage();
 	BeginHeavenlyStrike();
 }
@@ -58,8 +71,17 @@ void USL_GA_Player_RageHeavenlyStrike::EndAbility(const FGameplayAbilitySpecHand
 
 	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
 	{
-		Player->ClearFixedCombatCamera();
 		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike);
+
+		const bool bOtherFixedCombatShot =
+			Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavyBlink)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_SpecialDash)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_BossPhaseIntro);
+
+		if (!bOtherFixedCombatShot)
+		{
+			Player->ClearFixedCombatCamera();
+		}
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
