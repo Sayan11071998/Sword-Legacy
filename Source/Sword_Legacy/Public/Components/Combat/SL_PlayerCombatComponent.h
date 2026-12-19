@@ -24,6 +24,7 @@ public:
 	// ~ End USL_PawnCombatComponent Interface
 
 	void SetMeleeHitAssistTarget(AActor* Target);
+	TObjectPtr<AActor> GetMeleeHitAssistTarget() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	ASL_PlayerWeapon* GetPlayerCarriedWeaponByTag(FGameplayTag InWeaponTag) const;

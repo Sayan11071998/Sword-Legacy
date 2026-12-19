@@ -61,6 +61,9 @@ public:
 	virtual TObjectPtr<USL_PlayerUIComponent> GetPlayerUIComponent() const override;
 	// ~ End ISL_PawnUIInterface Interface
 
+	// Lock → melee assist → cone soft-lock. Used by soft framing and live combat camera shots
+	TObjectPtr<AActor> FindCombatCameraFocusTarget() const;
+
 	UPROPERTY(BlueprintAssignable, Category = "Camera")
 	FSL_OnCameraActionStatesChanged OnCameraActionStatesChanged;
 

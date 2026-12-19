@@ -1,6 +1,4 @@
 #include "AnimNotifies/SL_ANS_CombatCameraShot.h"
-#include "AbilitySystem/Abilities/Player/SL_GA_Player_TargetLock.h"
-#include "AbilitySystemComponent.h"
 #include "Characters/SL_PlayerCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 
@@ -18,58 +16,25 @@ void USL_ANS_CombatCameraShot::NotifyBegin(
 
 	if (!Player) return;
 
-	const FVector PlayerLocation = Player->GetActorLocation();
-	const FVector PlayerForward = Player->GetActorForwardVector().GetSafeNormal2D();
-
-	FVector LookAtLocation = PlayerLocation + PlayerForward * ForwardLookDistance;
-	LookAtLocation.Z = PlayerLocation.Z + LookAtHeightOffset;
-
-	AActor* LockTarget = nullptr;
-
-	if (const UAbilitySystemComponent* AbilitySystem = Player->GetAbilitySystemComponent())
-	{
-		for (const FGameplayAbilitySpec& AbilitySpec : AbilitySystem->GetActivatableAbilities())
-		{
-			if (!AbilitySpec.IsActive()) continue;
-
-			for (UGameplayAbility* Instance : AbilitySpec.GetAbilityInstances())
-			{
-				const USL_GA_Player_TargetLock* TargetLock = Cast<USL_GA_Player_TargetLock>(Instance);
-
-				if (!TargetLock || !TargetLock->IsActive()) continue;
-
-				LockTarget = TargetLock->GetCurrentLockedActor();
-
-				break;
-			}
-
-			if (LockTarget) break;
-		}
-	}
-
-	if (LockTarget)
-	{
-		LookAtLocation = (PlayerLocation + LockTarget->GetActorLocation()) * 0.5f;
-		LookAtLocation.Z = PlayerLocation.Z + LookAtHeightOffset;
-	}
-
-	FVector FightDirection = (LookAtLocation - PlayerLocation).GetSafeNormal2D();
-
-	if (FightDirection.IsNearlyZero())
-	{
-		FightDirection = PlayerForward;
-	}
-
-	const FVector SideDirection = bPreferRightSide
-		? FVector::CrossProduct(FVector::UpVector, FightDirection).GetSafeNormal()
-		: FVector::CrossProduct(FightDirection, FVector::UpVector).GetSafeNormal();
-
-	const FVector MidPoint = (PlayerLocation + LookAtLocation) * 0.5f;
-	FVector CameraLocation = MidPoint + SideDirection * SideDistance;
-	CameraLocation.Z = MidPoint.Z + CameraHeightOffset;
-
-	Player->SetFixedCombatCamera(CameraLocation, LookAtLocation);
+	ApplyLiveCombatCameraShot(Player);
 	Player->AddCameraActionState(ActionStateTag);
+}
+
+void USL_ANS_CombatCameraShot::NotifyTick(
+	USkeletalMeshComponent* MeshComp,
+	UAnimSequenceBase* Animation,
+	float FrameDeltaTime,
+	const FAnimNotifyEventReference& EventReference)
+{
+	Super::NotifyTick(MeshComp, Animation, FrameDeltaTime, EventReference);
+
+	if (!bUpdateEveryFrame || !ActionStateTag.IsValid()) return;
+
+	ASL_PlayerCharacter* Player = MeshComp ? Cast<ASL_PlayerCharacter>(MeshComp->GetOwner()) : nullptr;
+
+	if (!Player) return;
+
+	ApplyLiveCombatCameraShot(Player);
 }
 
 void USL_ANS_CombatCameraShot::NotifyEnd(
@@ -87,6 +52,46 @@ void USL_ANS_CombatCameraShot::NotifyEnd(
 
 	Player->RemoveCameraActionState(ActionStateTag);
 	Player->ClearFixedCombatCamera();
+}
+
+void USL_ANS_CombatCameraShot::ApplyLiveCombatCameraShot(ASL_PlayerCharacter* Player) const
+{
+	if (!Player) return;
+
+	const FVector PlayerLocation = Player->GetActorLocation();
+	const FVector PlayerForward = Player->GetActorForwardVector().GetSafeNormal2D();
+
+	AActor* FocusTarget = Player->FindCombatCameraFocusTarget();
+
+	FVector FightAnchor = PlayerLocation;
+	FVector LookAtLocation = PlayerLocation + PlayerForward * ForwardLookDistance;
+	LookAtLocation.Z = PlayerLocation.Z + LookAtHeightOffset;
+
+	if (FocusTarget)
+	{
+		const FVector TargetLocation = FocusTarget->GetActorLocation();
+		FightAnchor = (PlayerLocation + TargetLocation) * 0.5f;
+
+		// Bias look-at toward the enemy so the strike lands nearer frame center.
+		LookAtLocation = FMath::Lerp(PlayerLocation, TargetLocation, FMath::Clamp(LookAtEnemyBias, 0.f, 1.f));
+		LookAtLocation.Z = FightAnchor.Z + LookAtHeightOffset;
+	}
+
+	FVector FightDirection = (LookAtLocation - PlayerLocation).GetSafeNormal2D();
+
+	if (FightDirection.IsNearlyZero())
+	{
+		FightDirection = PlayerForward;
+	}
+
+	const FVector SideDirection = bPreferRightSide
+		? FVector::CrossProduct(FVector::UpVector, FightDirection).GetSafeNormal()
+		: FVector::CrossProduct(FightDirection, FVector::UpVector).GetSafeNormal();
+
+	FVector CameraLocation = FightAnchor + SideDirection * SideDistance;
+	CameraLocation.Z = FightAnchor.Z + CameraHeightOffset;
+
+	Player->SetFixedCombatCamera(CameraLocation, LookAtLocation);
 }
 
 FString USL_ANS_CombatCameraShot::GetNotifyName_Implementation() const

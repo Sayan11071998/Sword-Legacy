@@ -378,6 +378,11 @@ bool ASL_PlayerCharacter::ShouldApplySoftCombatCameraFraming() const
 	return (GetWorld()->GetTimeSeconds() - LastSoftCombatFramingLookInputTime) >= SoftCombatFramingInputCooldown;
 }
 
+TObjectPtr<AActor> ASL_PlayerCharacter::FindCombatCameraFocusTarget() const
+{
+	return FindSoftCombatCameraFocusTarget();
+}
+
 AActor* ASL_PlayerCharacter::FindSoftCombatCameraFocusTarget() const
 {
 	if (const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
@@ -396,6 +401,17 @@ AActor* ASL_PlayerCharacter::FindSoftCombatCameraFocusTarget() const
 				{
 					return LockedActor;
 				}
+			}
+		}
+	}
+
+	if (const USL_PlayerCombatComponent* CombatComp = GetPlayerCombatComponent())
+	{
+		if (AActor* AssistTarget = CombatComp->GetMeleeHitAssistTarget())
+		{
+			if (!USL_FunctionLibrary::NativeDoesActorHaveTag(AssistTarget, SL_GameplayTags::Shared_Status_Death))
+			{
+				return AssistTarget;
 			}
 		}
 	}

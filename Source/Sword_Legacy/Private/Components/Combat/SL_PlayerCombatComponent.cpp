@@ -30,6 +30,11 @@ void USL_PlayerCombatComponent::SetMeleeHitAssistTarget(AActor* Target)
 	MeleeHitAssistTarget = Target;
 }
 
+TObjectPtr<AActor> USL_PlayerCombatComponent::GetMeleeHitAssistTarget() const
+{
+	return MeleeHitAssistTarget.Get();
+}
+
 void USL_PlayerCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnable)
 {
 	Super::ToggleCurrentEquippedWeaponCollision(bShouldEnable);
