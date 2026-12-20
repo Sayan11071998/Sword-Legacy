@@ -75,6 +75,7 @@ void USL_GA_Player_RageHeavyBlink::EndAbility(const FGameplayAbilitySpecHandle H
 		const bool bOtherFixedCombatShot =
 			Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike)
 			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_SpecialDash)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_SpecialJump)
 			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_BossPhaseIntro);
 
 		if (!bOtherFixedCombatShot)
