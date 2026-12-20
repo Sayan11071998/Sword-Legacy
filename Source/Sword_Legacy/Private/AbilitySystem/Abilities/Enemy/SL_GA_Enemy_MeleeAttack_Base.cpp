@@ -125,6 +125,8 @@ void USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage(FGameplayEventData Payload
 {
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
 	if (!TargetActor) return;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Invincible)) return;
 	
 	if (DamageEffectClass)
 	{

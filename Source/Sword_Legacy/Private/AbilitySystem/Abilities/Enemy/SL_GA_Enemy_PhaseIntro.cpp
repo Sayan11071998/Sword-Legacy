@@ -166,6 +166,7 @@ void USL_GA_Enemy_PhaseIntro::CancelPlayerCombatAbilities(ASL_PlayerCharacter* P
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Attack_Light_Katana);
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Attack_Heavy_Katana);
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Roll);
+	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Evade);
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Block);
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_Parry);
 	CombatTags.AddTag(SL_GameplayTags::Player_Ability_RageHeavyBlink);
