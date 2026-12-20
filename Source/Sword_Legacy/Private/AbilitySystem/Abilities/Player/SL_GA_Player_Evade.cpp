@@ -1,6 +1,7 @@
 #include "AbilitySystem/Abilities/Player/SL_GA_Player_Evade.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Characters/SL_PlayerCharacter.h"
+#include "Effects/SL_EvadeSilhouette.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
@@ -30,6 +31,7 @@ void USL_GA_Player_Evade::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 	}
 
 	StartEvadeInvincibility();
+	SpawnEvadeSilhouette();
 
 	UAbilityTask_PlayMontageAndWait* PlayMontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
 		this,
@@ -168,6 +170,33 @@ void USL_GA_Player_Evade::ClearEvadeInvincibility()
 	}
 
 	bEvadeInvincibleActive = false;
+}
+
+void USL_GA_Player_Evade::SpawnEvadeSilhouette()
+{
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+	UWorld* World = GetWorld();
+
+	if (!PlayerChar || !World) return;
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = PlayerChar;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	ASL_EvadeSilhouette* Silhouette = World->SpawnActor<ASL_EvadeSilhouette>(
+		ASL_EvadeSilhouette::StaticClass(),
+		PlayerChar->GetActorTransform(),
+		SpawnParams
+	);
+
+	if (!Silhouette) return;
+
+	Silhouette->InitializeFromCharacter(
+		PlayerChar,
+		SilhouetteMaterial,
+		SilhouetteHoldDuration,
+		SilhouetteCatchUpDuration
+	);
 }
 
 void USL_GA_Player_Evade::OnMontageCompleted()
