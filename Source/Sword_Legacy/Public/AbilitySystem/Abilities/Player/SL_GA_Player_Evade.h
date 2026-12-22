@@ -67,6 +67,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.1"))
 	float EvadePlayRate = 1.2f;
 
+	// Scales the evade montage root motion. 1 keeps the authored distance.
+	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.1", ClampMax = "1.5"))
+	float EvadeDistanceScale = 1.f;
+
 	// 0 keeps the player invincible until the evade ends.
 	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.0"))
 	float InvincibleDuration = 0.45f;
@@ -91,8 +95,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01", ClampMax = "1.0"))
 	float PerfectEvadeTimeDilation = 0.16f;
 
+	// Real-time seconds. Slow motion does not stretch this timer.
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
-	float PerfectEvadeDilationDuration = 0.42f;
+	float PerfectEvadeDilationDuration = 1.f;
 
 	// 1 keeps the player moving at normal real-time speed while the world slows.
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.1", ClampMax = "1.0"))
@@ -102,6 +107,8 @@ private:
 	// Montage
 	UAnimMontage* SelectEvadeMontage();
 	UAnimMontage* GetFallbackEvadeMontage() const;
+	void ApplyEvadeDistanceScale();
+	void RestoreEvadeDistanceScale();
 
 	// Invincibility
 	void StartEvadeInvincibility();
@@ -118,12 +125,19 @@ private:
 	void StartPerfectEvade();
 	void StartPerfectEvadeSlowMotion();
 	void RestorePerfectEvadeSlowMotion();
+	void StartPerfectEvadeCamera();
+	void ClearPerfectEvadeCamera();
+	float GetPerfectEvadeTimerRate(float RealTimeDuration) const;
+	void SetPerfectEvadePlayerTimer(FTimerHandle& TimerHandle, FTimerDelegate TimerDelegate, float RealTimeDuration, bool bLoop);
+	void ClearPerfectEvadePlayerTimer(FTimerHandle& TimerHandle);
 
 	FTimerHandle InvincibleTimerHandle;
 	FTimerHandle SlowMotionTimerHandle;
 	bool bEvadeInvincibleActive = false;
+	bool bEvadeDistanceScaled = false;
 	bool bPerfectEvadeSlowMotionActive = false;
 	bool bPerfectEvadeStarted = false;
+	bool bPerfectEvadeCameraActive = false;
 	bool bEvadeFinished = false;
 	
 	UFUNCTION()

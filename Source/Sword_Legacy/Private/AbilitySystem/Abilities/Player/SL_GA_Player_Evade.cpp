@@ -39,6 +39,7 @@ void USL_GA_Player_Evade::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 		return;
 	}
 
+	ApplyEvadeDistanceScale();
 	StartEvadeInvincibility();
 	SpawnEvadeSilhouette();
 	ListenForPerfectEvade();
@@ -74,7 +75,14 @@ void USL_GA_Player_Evade::EndAbility(const FGameplayAbilitySpecHandle Handle,
 	bool bReplicateEndAbility, bool bWasCancelled)
 {
 	ClearEvadeInvincibility();
-	RestorePerfectEvadeSlowMotion();
+	RestoreEvadeDistanceScale();
+
+	// Ability end clears timers bound to this ability, so the perfect-evade timers live on the player.
+	if (bWasCancelled)
+	{
+		RestorePerfectEvadeSlowMotion();
+		ClearPerfectEvadeCamera();
+	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
@@ -143,6 +151,28 @@ UAnimMontage* USL_GA_Player_Evade::GetFallbackEvadeMontage() const
 	if (EvadeForwardMontage) return EvadeForwardMontage;
 
 	return nullptr;
+}
+
+void USL_GA_Player_Evade::ApplyEvadeDistanceScale()
+{
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+
+	if (!PlayerChar) return;
+
+	PlayerChar->SetAnimRootMotionTranslationScale(EvadeDistanceScale);
+	bEvadeDistanceScaled = true;
+}
+
+void USL_GA_Player_Evade::RestoreEvadeDistanceScale()
+{
+	if (!bEvadeDistanceScaled) return;
+
+	if (ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo())
+	{
+		PlayerChar->SetAnimRootMotionTranslationScale(1.f);
+	}
+
+	bEvadeDistanceScaled = false;
 }
 
 void USL_GA_Player_Evade::StartEvadeInvincibility()
@@ -335,6 +365,7 @@ void USL_GA_Player_Evade::StartPerfectEvade()
 	}
 
 	StartPerfectEvadeSlowMotion();
+	StartPerfectEvadeCamera();
 }
 
 void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
@@ -344,51 +375,116 @@ void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
 
 	if (!World || !AvatarActor) return;
 
-	if (PerfectEvadeTimeDilation >= 1.f || PerfectEvadeDilationDuration <= 0.f) return;
+	if (PerfectEvadeDilationDuration <= 0.f) return;
 
-	UGameplayStatics::SetGlobalTimeDilation(World, PerfectEvadeTimeDilation);
-	AvatarActor->CustomTimeDilation = EvadePlayerTimeScale / PerfectEvadeTimeDilation;
-	bPerfectEvadeSlowMotionActive = true;
+	if (PerfectEvadeTimeDilation < 1.f)
+	{
+		UGameplayStatics::SetGlobalTimeDilation(World, PerfectEvadeTimeDilation);
+		AvatarActor->CustomTimeDilation = EvadePlayerTimeScale / PerfectEvadeTimeDilation;
+		bPerfectEvadeSlowMotionActive = true;
+	}
 
-	World->GetTimerManager().SetTimer(
-		SlowMotionTimerHandle,
-		this,
-		&USL_GA_Player_Evade::OnSlowMotionFinished,
-		PerfectEvadeDilationDuration,
-		false
-	);
+	TWeakObjectPtr<USL_GA_Player_Evade> WeakThis(this);
+	FTimerDelegate SlowMotionDelegate;
+	SlowMotionDelegate.BindWeakLambda(AvatarActor, [WeakThis]()
+	{
+		if (USL_GA_Player_Evade* EvadeAbility = WeakThis.Get())
+		{
+			EvadeAbility->OnSlowMotionFinished();
+		}
+	});
+
+	SetPerfectEvadePlayerTimer(SlowMotionTimerHandle, SlowMotionDelegate, PerfectEvadeDilationDuration, false);
 }
 
 void USL_GA_Player_Evade::RestorePerfectEvadeSlowMotion()
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(SlowMotionTimerHandle);
-	}
+	ClearPerfectEvadePlayerTimer(SlowMotionTimerHandle);
 
-	if (AActor* AvatarActor = GetAvatarActorFromActorInfo())
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+
+	if (PlayerChar)
 	{
-		USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(AvatarActor, SL_GameplayTags::Player_Status_PerfectEvading);
+		USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(PlayerChar, SL_GameplayTags::Player_Status_PerfectEvading);
 	}
 
 	if (!bPerfectEvadeSlowMotionActive) return;
 
-	if (UWorld* World = GetWorld())
+	if (PlayerChar)
 	{
-		UGameplayStatics::SetGlobalTimeDilation(World, 1.f);
-	}
+		if (UWorld* World = PlayerChar->GetWorld())
+		{
+			UGameplayStatics::SetGlobalTimeDilation(World, 1.f);
+		}
 
-	if (AActor* AvatarActor = GetAvatarActorFromActorInfo())
-	{
-		AvatarActor->CustomTimeDilation = 1.f;
+		PlayerChar->CustomTimeDilation = 1.f;
 	}
 
 	bPerfectEvadeSlowMotionActive = false;
 }
 
+void USL_GA_Player_Evade::StartPerfectEvadeCamera()
+{
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+
+	if (!PlayerChar) return;
+
+	bPerfectEvadeCameraActive = true;
+	PlayerChar->AddCameraActionState(SL_GameplayTags::Player_ActionState_Dodging);
+}
+
+void USL_GA_Player_Evade::ClearPerfectEvadeCamera()
+{
+	if (!bPerfectEvadeCameraActive) return;
+
+	if (ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo())
+	{
+		PlayerChar->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_Dodging);
+		PlayerChar->ClearFixedCombatCamera();
+	}
+
+	bPerfectEvadeCameraActive = false;
+}
+
+float USL_GA_Player_Evade::GetPerfectEvadeTimerRate(float RealTimeDuration) const
+{
+	if (bPerfectEvadeSlowMotionActive && PerfectEvadeTimeDilation > 0.f && PerfectEvadeTimeDilation < 1.f)
+	{
+		return RealTimeDuration * PerfectEvadeTimeDilation;
+	}
+
+	return RealTimeDuration;
+}
+
+void USL_GA_Player_Evade::SetPerfectEvadePlayerTimer(FTimerHandle& TimerHandle, FTimerDelegate TimerDelegate, float RealTimeDuration, bool bLoop)
+{
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+	UWorld* World = PlayerChar ? PlayerChar->GetWorld() : GetWorld();
+
+	if (!World || RealTimeDuration <= 0.f) return;
+
+	World->GetTimerManager().SetTimer(
+		TimerHandle,
+		TimerDelegate,
+		GetPerfectEvadeTimerRate(RealTimeDuration),
+		bLoop
+	);
+}
+
+void USL_GA_Player_Evade::ClearPerfectEvadePlayerTimer(FTimerHandle& TimerHandle)
+{
+	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
+	UWorld* World = PlayerChar ? PlayerChar->GetWorld() : GetWorld();
+
+	if (!World) return;
+
+	World->GetTimerManager().ClearTimer(TimerHandle);
+}
+
 void USL_GA_Player_Evade::OnSlowMotionFinished()
 {
 	RestorePerfectEvadeSlowMotion();
+	ClearPerfectEvadeCamera();
 }
 
 void USL_GA_Player_Evade::OnPerfectEvadeEventReceived(FGameplayEventData Payload)

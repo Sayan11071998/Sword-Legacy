@@ -25,6 +25,35 @@ static bool IsLocomotionCameraActionState(const FGameplayTag& ActionState)
 		|| ActionState == SL_GameplayTags::Player_ActionState_Sprinting;
 }
 
+static int32 GetCameraActionStatePriority(const FGameplayTag& ActionState)
+{
+	if (ActionState == SL_GameplayTags::Player_ActionState_BossPhaseIntro) return 100;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_RageHeavenlyStrike
+		|| ActionState == SL_GameplayTags::Player_ActionState_RageHeavyBlink)
+	{
+		return 90;
+	}
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_SpecialDash
+		|| ActionState == SL_GameplayTags::Player_ActionState_SpecialJump)
+	{
+		return 80;
+	}
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Dodging) return 70;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Parrying) return 60;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_LockOn) return 50;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Attacking) return 40;
+
+	if (IsLocomotionCameraActionState(ActionState)) return 10;
+
+	return 20;
+}
+
 class FSL_ActionStateCameraDirectorEvaluator : public FCameraDirectorEvaluator
 {
 	UE_DECLARE_CAMERA_DIRECTOR_EVALUATOR(SWORD_LEGACY_API, FSL_ActionStateCameraDirectorEvaluator)
@@ -47,9 +76,9 @@ protected:
 
 		ASL_PlayerCharacter* Player = Cast<ASL_PlayerCharacter>(OwnerComponent ? OwnerComponent->GetOwner() : Owner);
 
-		// Combat / cinematic states win over Idle/Moving/Sprinting even if locomotion is listed first.
+		// Higher combat shots win over lock-on and locomotion, even if those rows are listed first.
 		UCameraRigAsset* RigToRun = nullptr;
-		UCameraRigAsset* LocomotionRig = nullptr;
+		int32 BestPriority = -1;
 
 		if (Player)
 		{
@@ -59,25 +88,19 @@ protected:
 
 				if (!Player->GetCameraActionStates().HasTagExact(Entry.ActionState)) continue;
 
-				if (IsLocomotionCameraActionState(Entry.ActionState))
+				const int32 Priority = GetCameraActionStatePriority(Entry.ActionState);
+
+				if (Priority > BestPriority)
 				{
-					if (!LocomotionRig)
-					{
-						LocomotionRig = Entry.CameraRig;
-					}
-
-					continue;
+					BestPriority = Priority;
+					RigToRun = Entry.CameraRig;
 				}
-
-				RigToRun = Entry.CameraRig;
-
-				break;
 			}
 		}
 
 		if (!RigToRun)
 		{
-			RigToRun = LocomotionRig ? LocomotionRig : Director->DefaultCameraRig.Get();
+			RigToRun = Director->DefaultCameraRig.Get();
 		}
 
 		if (!RigToRun) return;
