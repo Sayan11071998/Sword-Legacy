@@ -37,6 +37,11 @@ void USL_GEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCus
 	FAggregatorEvaluateParameters EvaluateParameters;
 	EvaluateParameters.SourceTags = EffectSpec.CapturedSourceTags.GetAggregatedTags();
 	EvaluateParameters.TargetTags = EffectSpec.CapturedTargetTags.GetAggregatedTags();
+
+	if (EvaluateParameters.TargetTags && EvaluateParameters.TargetTags->HasTag(SL_GameplayTags::Shared_Status_Invincible))
+	{
+		return;
+	}
 	
 	float SourceAttackPower = 0.f;
 	

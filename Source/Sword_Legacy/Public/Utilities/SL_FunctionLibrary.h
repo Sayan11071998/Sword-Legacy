@@ -24,6 +24,7 @@ public:
 	static bool NativeDoesActorHaveTag(TObjectPtr<AActor> InActor, FGameplayTag TagToCheck);
 	static TObjectPtr<USL_PawnCombatComponent> NativeGetPawnCombatComponentFromActor(TObjectPtr<AActor> InActor);
 	static bool NotifyEnemyBlockedAttack(AActor* InAttacker, AActor* InDefender);
+	static bool NotifyPlayerOfPerfectEvade(AActor* InDefender, AActor* InAttacker);
 	
 	// Maps Options difficulty (Easy/Normal/Hard/Very Hard) to GAS ability level 1-4.
 	static int32 GetCurrentGameDifficultyAbilityLevel();

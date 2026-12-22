@@ -9,7 +9,7 @@ USL_GA_Enemy_DashAttack::USL_GA_Enemy_DashAttack()
 	ActivationBlockedTags.AddTag(SL_GameplayTags::Enemy_Cooldown_DashAttack);
 
 	AttackWarpDistance = 900.f;
-	AttackStopDistance = 140.f;
+	AttackStopDistance = 40.f;
 	AttackWarpHalfAngle = 180.f;
 }
 

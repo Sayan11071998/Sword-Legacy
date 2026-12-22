@@ -6,6 +6,18 @@
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
+void USL_GA_Player_ComboAttack::EndAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
+	bool bReplicateEndAbility, bool bWasCancelled)
+{
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_Attacking);
+	}
+
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
 void USL_GA_Player_ComboAttack::PrepareComboAttack()
 {
 	bComboWindowOpen = false;
@@ -26,6 +38,11 @@ void USL_GA_Player_ComboAttack::PrepareComboAttack()
 				ComboAttack->ClearComboResetTimer();
 			}
 		}
+	}
+
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->AddCameraActionState(SL_GameplayTags::Player_ActionState_Attacking);
 	}
 }
 

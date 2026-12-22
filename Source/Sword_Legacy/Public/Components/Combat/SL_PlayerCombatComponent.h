@@ -12,10 +12,16 @@ class SWORD_LEGACY_API USL_PlayerCombatComponent : public USL_PawnCombatComponen
 	GENERATED_BODY()
 	
 public:
+	// ~ Begin UActorComponent Interface
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	// ~ End UActorComponent Interface
+
 	// ~ Begin USL_PawnCombatComponent Interface
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
 	// ~ End USL_PawnCombatComponent Interface
+
+	void SetMeleeHitAssistTarget(AActor* Target);
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	ASL_PlayerWeapon* GetPlayerCarriedWeaponByTag(FGameplayTag InWeaponTag) const;
@@ -25,4 +31,20 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	float GetPlayerCurrentEquippedWeaponDamageAtLevel(float InLevel) const;
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MeleeHit", meta = (ClampMin = "0", ClampMax = "90"))
+	float MeleeHitAssistHalfAngle = 70.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|MeleeHit", meta = (ClampMin = "0"))
+	float MeleeHitAssistExtraRange = 35.f;
+
+private:
+	// Assist Hit
+	void TrySpeculativeAssistHit();
+
+	TWeakObjectPtr<AActor> MeleeHitAssistTarget;
+
+public:
+	FORCEINLINE TObjectPtr<AActor> GetMeleeHitAssistTarget() const { return MeleeHitAssistTarget.Get(); }
 };

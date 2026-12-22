@@ -15,12 +15,21 @@ USL_GA_Player_HitReact::USL_GA_Player_HitReact()
 	TriggerData.TriggerTag = SL_GameplayTags::Shared_Event_HitReact;
 	TriggerData.TriggerSource = EGameplayAbilityTriggerSource::GameplayEvent;
 	AbilityTriggers.Add(TriggerData);
+
+	ActivationBlockedTags.AddTag(SL_GameplayTags::Shared_Status_Invincible);
 }
 
 void USL_GA_Player_HitReact::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	const FGameplayEventData* TriggerEventData)
 {
+	if (ActorInfo && ActorInfo->AvatarActor.IsValid()
+		&& USL_FunctionLibrary::NativeDoesActorHaveTag(ActorInfo->AvatarActor.Get(), SL_GameplayTags::Shared_Status_Invincible))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
 	if (!TriggerEventData)

@@ -5,10 +5,13 @@
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/Combat/SL_EnemyCombatComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "GameFramework/Character.h"
 #include "MotionWarpingComponent.h"
 #include "RootMotionModifier.h"
 #include "TimerManager.h"
@@ -36,15 +39,7 @@ void USL_GA_Enemy_MeleeAttack_Base::ActivateAbility(const FGameplayAbilitySpecHa
 		}
 	}
 	
-	UAbilityTask_WaitGameplayEvent* WaitGameplayEventTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
-		this,
-		SL_GameplayTags::Shared_Event_MeleeHit,
-		nullptr,
-		false,
-		true
-	);
-	WaitGameplayEventTask->EventReceived.AddDynamic(this, &USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage);
-	WaitGameplayEventTask->ReadyForActivation();
+	ListenForMeleeHit();
 	
 	bool bIsUnblockable = false;
 	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo())
@@ -73,6 +68,22 @@ void USL_GA_Enemy_MeleeAttack_Base::ActivateAbility(const FGameplayAbilitySpecHa
 	{
 		PlayMeleeAttackMontage();
 	}
+}
+
+void USL_GA_Enemy_MeleeAttack_Base::ListenForMeleeHit()
+{
+	UAbilityTask_WaitGameplayEvent* WaitGameplayEventTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
+		this,
+		SL_GameplayTags::Shared_Event_MeleeHit,
+		nullptr,
+		false,
+		true
+	);
+
+	if (!WaitGameplayEventTask) return;
+
+	WaitGameplayEventTask->EventReceived.AddDynamic(this, &USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage);
+	WaitGameplayEventTask->ReadyForActivation();
 }
 
 void USL_GA_Enemy_MeleeAttack_Base::PlayMeleeAttackMontage()
@@ -114,6 +125,8 @@ void USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage(FGameplayEventData Payload
 {
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
 	if (!TargetActor) return;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Invincible)) return;
 	
 	if (DamageEffectClass)
 	{
@@ -163,6 +176,11 @@ void USL_GA_Enemy_MeleeAttack_Base::EndAbility(const FGameplayAbilitySpecHandle 
 		}
 	}
 
+	if (USL_EnemyCombatComponent* CombatComp = GetEnemyCombatComponentFromActorInfo())
+	{
+		CombatComp->SetMeleeHitAssistTarget(nullptr);
+	}
+
 	LastWarpDirection = FVector::ZeroVector;
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -200,6 +218,11 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 	UMotionWarpingComponent* MotionWarping = Enemy->GetMotionWarpingComponent();
 	if (!MotionWarping || !Target || Target == Enemy) return;
 
+	if (USL_EnemyCombatComponent* CombatComp = GetEnemyCombatComponentFromActorInfo())
+	{
+		CombatComp->SetMeleeHitAssistTarget(Target);
+	}
+
 	const FVector EnemyLocation = Enemy->GetActorLocation();
 	FVector ToTarget = Target->GetActorLocation() - EnemyLocation;
 	ToTarget.Z = 0.f;
@@ -216,11 +239,13 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 
 	if (Direction.IsNearlyZero()) return;
 
+	const float StopDistance = ComputeMeleeStopDistance(Enemy, Target);
 	const float Distance = ToTarget.Size();
 	FVector WarpLocation;
-	if (Distance > AttackStopDistance)
+
+	if (Distance > StopDistance)
 	{
-		WarpLocation = Target->GetActorLocation() - Direction * AttackStopDistance;
+		WarpLocation = Target->GetActorLocation() - Direction * StopDistance;
 	}
 	else
 	{
@@ -232,6 +257,39 @@ void USL_GA_Enemy_MeleeAttack_Base::SetupMeleeMotionWarp(AActor* Target)
 
 	const FRotator WarpRotation(0.f, Direction.Rotation().Yaw, 0.f);
 	MotionWarping->AddOrUpdateWarpTargetFromLocationAndRotation(AttackWarpTargetName, WarpLocation, WarpRotation);
+}
+
+float USL_GA_Enemy_MeleeAttack_Base::ComputeMeleeStopDistance(const AActor* Enemy, const AActor* Target) const
+{
+	float EnemyRadius = 42.f;
+
+	if (const ACharacter* EnemyCharacter = Cast<ACharacter>(Enemy))
+	{
+		if (const UCapsuleComponent* EnemyCapsule = EnemyCharacter->GetCapsuleComponent())
+		{
+			EnemyRadius = EnemyCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float TargetRadius = 42.f;
+
+	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	{
+		if (const UCapsuleComponent* TargetCapsule = TargetCharacter->GetCapsuleComponent())
+		{
+			TargetRadius = TargetCapsule->GetScaledCapsuleRadius();
+		}
+	}
+
+	float ContactMargin = AttackStopDistance;
+
+	// Older absolute stop distances (~140) convert to a blade contact margin so hits stay reliable.
+	if (ContactMargin > 80.f)
+	{
+		ContactMargin = 40.f;
+	}
+
+	return EnemyRadius + TargetRadius + FMath::Max(ContactMargin, 10.f);
 }
 
 AActor* USL_GA_Enemy_MeleeAttack_Base::GetBlackboardAttackTarget() const

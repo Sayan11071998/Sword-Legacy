@@ -24,6 +24,9 @@ protected:
 		const FGameplayEventData* TriggerEventData
 	) override;
 	// ~ End UGameplayAbility Interface
+
+	UFUNCTION(BlueprintNativeEvent, Category = "Combat")
+	void WhileRageActive();
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	TMap<int32, TObjectPtr<UAnimMontage>> LightAttackMontagesMap;
@@ -42,27 +45,26 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FGameplayTag WeaponHitSoundGameplayCueTag;
-	
+
+	// Motion Warp
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
 	FName LightAttackWarpTargetName = TEXT("LightAttackTarget");
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float LightAttackWarpDistance = 200.f;
 
+	// Contact margin beyond capsule radii. Values above 80 remap to 40.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
-	float LightAttackStopDistance = 130.f;
+	float LightAttackStopDistance = 40.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
 	float LightAttackWarpHalfAngle = 80.f;
 
-	UFUNCTION(BlueprintNativeEvent, Category = "Combat")
-	void WhileRageActive();
-
 private:
+	int32 UsedComboCount = 1;
+
 	UFUNCTION()
 	void OnMeleeHitEventReceived(FGameplayEventData Payload);
-
-	int32 UsedComboCount = 1;
 
 public:
 	FORCEINLINE TSubclassOf<UGameplayEffect> GetDamageEffectClass() const { return DamageEffectClass; }

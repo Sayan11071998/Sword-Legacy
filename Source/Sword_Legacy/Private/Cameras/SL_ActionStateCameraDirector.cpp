@@ -1,9 +1,12 @@
 #include "Cameras/SL_ActionStateCameraDirector.h"
 #include "Build/CameraBuildLog.h"
 #include "Characters/SL_PlayerCharacter.h"
+#include "Core/CameraDirectorEvaluator.h"
 #include "Core/CameraEvaluationContext.h"
 #include "Core/CameraRigAsset.h"
+#include "Core/CameraRigInstanceID.h"
 #include "Core/CameraRigTransition.h"
+#include "GameplayTags/SL_GameplayTags.h"
 #include "Logging/TokenizedMessage.h"
 #include "Nodes/Blends/OrbitBlendCameraNode.h"
 #include "Nodes/Blends/SmoothBlendCameraNode.h"
@@ -14,6 +17,42 @@
 
 namespace UE::Cameras
 {
+
+static bool IsLocomotionCameraActionState(const FGameplayTag& ActionState)
+{
+	return ActionState == SL_GameplayTags::Player_ActionState_Idle
+		|| ActionState == SL_GameplayTags::Player_ActionState_Moving
+		|| ActionState == SL_GameplayTags::Player_ActionState_Sprinting;
+}
+
+static int32 GetCameraActionStatePriority(const FGameplayTag& ActionState)
+{
+	if (ActionState == SL_GameplayTags::Player_ActionState_BossPhaseIntro) return 100;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_RageHeavenlyStrike
+		|| ActionState == SL_GameplayTags::Player_ActionState_RageHeavyBlink)
+	{
+		return 90;
+	}
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_SpecialDash
+		|| ActionState == SL_GameplayTags::Player_ActionState_SpecialJump)
+	{
+		return 80;
+	}
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Dodging) return 70;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Parrying) return 60;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_LockOn) return 50;
+
+	if (ActionState == SL_GameplayTags::Player_ActionState_Attacking) return 40;
+
+	if (IsLocomotionCameraActionState(ActionState)) return 10;
+
+	return 20;
+}
 
 class FSL_ActionStateCameraDirectorEvaluator : public FCameraDirectorEvaluator
 {
@@ -37,18 +76,31 @@ protected:
 
 		ASL_PlayerCharacter* Player = Cast<ASL_PlayerCharacter>(OwnerComponent ? OwnerComponent->GetOwner() : Owner);
 
-		UCameraRigAsset* RigToRun = Director->DefaultCameraRig;
+		// Higher combat shots win over lock-on and locomotion, even if those rows are listed first.
+		UCameraRigAsset* RigToRun = nullptr;
+		int32 BestPriority = -1;
 
 		if (Player)
 		{
 			for (const FSL_CameraRigByActionState& Entry : Director->ActionStateRigs)
 			{
-				if (Entry.CameraRig && Entry.ActionState.IsValid() && Player->GetCameraActionStates().HasTagExact(Entry.ActionState))
+				if (!Entry.CameraRig || !Entry.ActionState.IsValid()) continue;
+
+				if (!Player->GetCameraActionStates().HasTagExact(Entry.ActionState)) continue;
+
+				const int32 Priority = GetCameraActionStatePriority(Entry.ActionState);
+
+				if (Priority > BestPriority)
 				{
+					BestPriority = Priority;
 					RigToRun = Entry.CameraRig;
-					break;
 				}
 			}
+		}
+
+		if (!RigToRun)
+		{
+			RigToRun = Director->DefaultCameraRig.Get();
 		}
 
 		if (!RigToRun) return;
@@ -73,6 +125,13 @@ protected:
 
 		ActiveRig = RigToRun;
 		OutResult.Requests.Add(Request);
+
+		if (Director->GlobalCollisionCameraRig)
+		{
+			FCameraRigActivationDeactivationRequest GlobalRequest(Context, Director->GlobalCollisionCameraRig);
+			GlobalRequest.Layer = ECameraRigLayer::Global;
+			OutResult.Requests.Add(GlobalRequest);
+		}
 	}
 };
 
@@ -136,6 +195,11 @@ void USL_ActionStateCameraDirector::OnGatherRigUsageInfo(FCameraDirectorRigUsage
 		{
 			UsageInfo.CameraRigs.Add(Entry.CameraRig);
 		}
+	}
+
+	if (GlobalCollisionCameraRig)
+	{
+		UsageInfo.CameraRigs.Add(GlobalCollisionCameraRig);
 	}
 }
 

@@ -39,6 +39,19 @@ void USL_GA_Player_RageHeavyBlink::ActivateAbility(const FGameplayAbilitySpecHan
 		return;
 	}
 
+	// Light rage must fully end first. If it ends mid-blink it clears Fixed Combat and freezes the camera.
+	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer CancelTags;
+		CancelTags.AddTag(SL_GameplayTags::Player_Ability_RageHeavenlyStrike);
+		AbilitySystem->CancelAbilities(&CancelTags);
+	}
+
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike);
+	}
+
 	ResolveHeavyAttackDamage();
 	BeginBlinkChain();
 }
@@ -57,8 +70,18 @@ void USL_GA_Player_RageHeavyBlink::EndAbility(const FGameplayAbilitySpecHandle H
 
 	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
 	{
-		Player->ClearFixedCombatCamera();
 		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_RageHeavyBlink);
+
+		const bool bOtherFixedCombatShot =
+			Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_SpecialDash)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_SpecialJump)
+			|| Player->GetCameraActionStates().HasTagExact(SL_GameplayTags::Player_ActionState_BossPhaseIntro);
+
+		if (!bOtherFixedCombatShot)
+		{
+			Player->ClearFixedCombatCamera();
+		}
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);

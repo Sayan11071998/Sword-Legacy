@@ -40,6 +40,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	int32 UsedComboCount;
 
+	// AOE Trace
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FVector BoxTraceHalfSize;
 
@@ -55,14 +56,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	FGameplayTag AbilityCooldownTag;
 
+	// Motion Warp
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp")
 	FName SpecialHeavyWarpTargetName = TEXT("SpecialHeavyAttackTarget");
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
 	float SpecialHeavyWarpDistance = 600.f;
 
+	// Contact margin beyond capsule radii. Values above 80 remap to 40.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0"))
-	float SpecialHeavyStopDistance = 130.f;
+	float SpecialHeavyStopDistance = 40.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MotionWarp", meta = (ClampMin = "0", ClampMax = "180"))
 	float SpecialHeavyWarpHalfAngle = 80.f;

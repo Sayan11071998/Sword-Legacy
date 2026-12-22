@@ -21,10 +21,19 @@ public:
 	void CloseComboWindow(UAnimMontage* SourceMontage);
 
 protected:
+	// ~ Begin UGameplayAbility Interface
+	virtual void EndAbility(
+		const FGameplayAbilitySpecHandle Handle,
+		const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo,
+		bool bReplicateEndAbility,
+		bool bWasCancelled
+	) override;
+	// ~ End UGameplayAbility Interface
+
 	// Combo Count
 	void PrepareComboAttack();
 	void BindComboMontage(UAbilityTask_PlayMontageAndWait* MontageTask, UAnimMontage* Montage);
-
 	int32 GetComboCount() const;
 	void SetComboCount(int32 NewComboCount);
 	void ResetComboCount();
@@ -39,6 +48,13 @@ private:
 	void StartComboResetTimer(UWorld* World);
 	void ClearComboResetTimer();
 
+	FTimerHandle ComboCountResetTimerHandle;
+	FGameplayAbilitySpecHandle BufferedComboHandle;
+	bool bComboWindowOpen = false;
+	bool bComboInputBuffered = false;
+	bool bComboChainRequested = false;
+	bool bMontageEndHandled = false;
+
 	UFUNCTION()
 	void OnComboMontageCompleted();
 
@@ -47,12 +63,4 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UAnimMontage> PlayingMontage = nullptr;
-
-	FTimerHandle ComboCountResetTimerHandle;
-	FGameplayAbilitySpecHandle BufferedComboHandle;
-
-	bool bComboWindowOpen = false;
-	bool bComboInputBuffered = false;
-	bool bComboChainRequested = false;
-	bool bMontageEndHandled = false;
 };

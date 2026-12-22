@@ -1,8 +1,28 @@
 #include "Components/Combat/SL_PawnCombatComponent.h"
 #include "Items/Weapons/SL_WeaponBase.h"
 #include "Components/BoxComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Utilities/SL_FunctionLibrary.h"
+
+USL_PawnCombatComponent::USL_PawnCombatComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void USL_PawnCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (!bWeaponCollisionActive) return;
+
+	// Sweep the blade each tick so fast swings still connect.
+	if (ASL_WeaponBase* Weapon = GetCharacterCurrentEquippedWeapon())
+	{
+		SweepCollisionBox(Weapon->GetWeaponCollisionBox(), bHasLastWeaponTraceTransform, LastWeaponTraceTransform);
+	}
+}
 
 void USL_PawnCombatComponent::RegisterSpawnedWeapon(FGameplayTag InWeaponTagToRegister,
 	ASL_WeaponBase* InWeaponToRegister, bool bRegisterAsEquippedWeapon)
@@ -41,6 +61,11 @@ ASL_WeaponBase* USL_PawnCombatComponent::GetCharacterCurrentEquippedWeapon() con
 	return GetCharacterCarriedWeaponByTag(CurrentEquippedWeaponTag);
 }
 
+bool USL_PawnCombatComponent::IsMeleeHitWindowActive() const
+{
+	return bWeaponCollisionActive;
+}
+
 void USL_PawnCombatComponent::ToggleWeaponCollision(bool bShouldEnable, ESL_ToggleDamageType ToggleDamageType)
 {
 	if (ToggleDamageType == ESL_ToggleDamageType::CurrentEquippedWeapon)
@@ -64,29 +89,93 @@ void USL_PawnCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldE
 	if (bShouldEnable)
 	{
 		CollisionBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		CollisionBox->UpdateOverlaps();
+		CollectAlreadyOverlappingHits(CollisionBox);
 
-		APawn* OwnerPawn = GetOwningPawn();
-		if (!OwnerPawn) return;
-
-		TArray<AActor*> AlreadyOverlapping;
-		CollisionBox->GetOverlappingActors(AlreadyOverlapping);
-
-		for (AActor* Actor : AlreadyOverlapping)
-		{
-			APawn* HitPawn = Cast<APawn>(Actor);
-
-			if (!HitPawn || HitPawn == OwnerPawn) continue;
-
-			if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
-
-			OnHitTargetActor(HitPawn);
-		}
+		bWeaponCollisionActive = true;
+		LastWeaponTraceTransform = CollisionBox->GetComponentTransform();
+		bHasLastWeaponTraceTransform = true;
+		SetComponentTickEnabled(true);
 	}
 	else
 	{
 		CollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		OverlappedActors.Empty();
+
+		bWeaponCollisionActive = false;
+		bHasLastWeaponTraceTransform = false;
+		SetComponentTickEnabled(false);
+	}
+}
+
+void USL_PawnCombatComponent::SweepCollisionBox(UBoxComponent* CollisionBox, bool& bHasLastTransform, FTransform& LastTransform)
+{
+	UWorld* World = GetWorld();
+	APawn* OwnerPawn = GetOwningPawn();
+
+	if (!CollisionBox || !World || !OwnerPawn) return;
+
+	const FTransform CurrentTransform = CollisionBox->GetComponentTransform();
+	const FVector End = CurrentTransform.GetLocation();
+	const FVector Start = bHasLastTransform ? LastTransform.GetLocation() : End;
+	const FQuat Rotation = CurrentTransform.GetRotation();
+	const FVector BoxExtent = CollisionBox->GetScaledBoxExtent();
+
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(PawnMeleeSweep), false, OwnerPawn);
+
+	if (AActor* BoxOwner = CollisionBox->GetOwner())
+	{
+		QueryParams.AddIgnoredActor(BoxOwner);
+	}
+
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_Pawn);
+
+	TArray<FHitResult> Hits;
+	World->SweepMultiByObjectType(
+		Hits,
+		Start,
+		End,
+		Rotation,
+		ObjectParams,
+		FCollisionShape::MakeBox(BoxExtent),
+		QueryParams
+	);
+
+	for (const FHitResult& Hit : Hits)
+	{
+		APawn* HitPawn = Cast<APawn>(Hit.GetActor());
+
+		if (!HitPawn || HitPawn == OwnerPawn) continue;
+
+		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
+
+		OnHitTargetActor(HitPawn);
+	}
+
+	LastTransform = CurrentTransform;
+	bHasLastTransform = true;
+}
+
+void USL_PawnCombatComponent::CollectAlreadyOverlappingHits(UBoxComponent* CollisionBox)
+{
+	APawn* OwnerPawn = GetOwningPawn();
+
+	if (!CollisionBox || !OwnerPawn) return;
+
+	CollisionBox->UpdateOverlaps();
+
+	TArray<AActor*> AlreadyOverlapping;
+	CollisionBox->GetOverlappingActors(AlreadyOverlapping);
+
+	for (AActor* Actor : AlreadyOverlapping)
+	{
+		APawn* HitPawn = Cast<APawn>(Actor);
+
+		if (!HitPawn || HitPawn == OwnerPawn) continue;
+
+		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
+
+		OnHitTargetActor(HitPawn);
 	}
 }
 
