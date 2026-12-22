@@ -18,6 +18,9 @@ public:
 	// ~ Begin IGenericTeamAgentInterface Interface
 	virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
 	// ~ End IGenericTeamAgentInterface Interface
+
+	// Combat
+	void StopCombat();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -40,6 +43,7 @@ protected:
 	virtual void OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 	
 private:
+	// Combat
 	void TryStartCombatLogic();
 	void StartCombatLogic();
 	void OnGameplayReady();

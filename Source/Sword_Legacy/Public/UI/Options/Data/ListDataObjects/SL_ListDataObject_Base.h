@@ -16,14 +16,7 @@ class SWORD_LEGACY_API USL_ListDataObject_Base : public UObject
 	
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnListDataModifiedDelegate, USL_ListDataObject_Base*, ESL_OptionsListDataModifyReason);
-	
-	LIST_DATA_ACCESSOR(FName, DataID);
-	LIST_DATA_ACCESSOR(FText, DataDisplayName);
-	LIST_DATA_ACCESSOR(FText, DescriptionRichText);
-	LIST_DATA_ACCESSOR(FText, DisabledRichText);
-	LIST_DATA_ACCESSOR(TSoftObjectPtr<UTexture2D>, SoftDescriptionImage);
-	LIST_DATA_ACCESSOR(TObjectPtr<USL_ListDataObject_Base>, ParentData);
-	
+
 	void InitDataObject();
 	
 	// Empty in the base class. Child class ListDataObjectCollection should override it. The function should return all the child data a tab has.
@@ -34,8 +27,6 @@ public:
 	virtual bool HasDefaultValue() const { return false; }
 	virtual bool CanResetBackToDefaultValue() const { return false; }
 	virtual bool TryResetBackToDefaultValue() { return false; }
-	
-	void SetShouldApplySettingsImmediately(bool bShouldApplyRightAway) { bShouldApplyChangeImmediately = bShouldApplyRightAway; }
 	
 	// Gets called from SL_OptionsDataRegistry for adding in edit conditions for constructed list data objects
 	void AddEditCondition(const FSL_OptionsDataEditConditionDescriptor& InEditCondition);
@@ -88,4 +79,14 @@ private:
 	
 	UPROPERTY(Transient)
 	TArray<FSL_OptionsDataEditConditionDescriptor> EditConditionDescArray;
+
+public:
+	LIST_DATA_ACCESSOR(FName, DataID);
+	LIST_DATA_ACCESSOR(FText, DataDisplayName);
+	LIST_DATA_ACCESSOR(FText, DescriptionRichText);
+	LIST_DATA_ACCESSOR(FText, DisabledRichText);
+	LIST_DATA_ACCESSOR(TSoftObjectPtr<UTexture2D>, SoftDescriptionImage);
+	LIST_DATA_ACCESSOR(TObjectPtr<USL_ListDataObject_Base>, ParentData);
+
+	FORCEINLINE void SetShouldApplySettingsImmediately(bool bShouldApplyRightAway) { bShouldApplyChangeImmediately = bShouldApplyRightAway; }
 };

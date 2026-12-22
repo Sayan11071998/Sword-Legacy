@@ -20,15 +20,18 @@ public:
 	virtual FGenericTeamId GetGenericTeamId() const override;
 	// ~ End IGenericTeamAgentInterface Interface
 
+	// Lose And Ending
 	void ShowGameLoseScreen();
 	void ShowGameEnding();
 	void ShowEndingCredits(class USL_Widget_Activatable_Base* ThankYouScreen);
 	void ShowEndingPressAnyKey(class USL_Widget_Activatable_Base* CreditScreen);
 	
+	// Pause
 	void ToggleGamePause();
 	
 	void EndGamePause();
 	
+	// Input
 	void ApplyGameplayInputConfig();
 	
 protected:
@@ -48,6 +51,7 @@ protected:
 	TSubclassOf<USL_Widget_PrimaryLayout> PrimaryLayoutWidgetClass;
 	
 private:
+	// UI Setup
 	void SetupFrontendUI();
 	void SetupGameplayUI();
 	void EnsurePrimaryLayoutCreated();

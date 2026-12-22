@@ -3,6 +3,7 @@
 #include "Utilities/SL_FunctionLibrary.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Interfaces/SL_PawnUIInterface.h"
+#include "Characters/SL_EnemyCharacter.h"
 #include "Components/UI/SL_PawnUIComponent.h"
 #include "Components/UI/SL_PlayerUIComponent.h"
 
@@ -84,7 +85,15 @@ void USL_AttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMod
 		
 		if (GetCurrentHealth() == 0.f)
 		{
+			// Death is a tag so abilities and the behavior tree can react without polling health.
 			USL_FunctionLibrary::AddGameplayTagToActorIfNone(TargetAvatar, SL_GameplayTags::Shared_Status_Death);
+		}
+		else if (NewCurrentHealth < OldHealth)
+		{
+			if (ASL_EnemyCharacter* Enemy = Cast<ASL_EnemyCharacter>(TargetAvatar))
+			{
+				Enemy->MarkTookDamage();
+			}
 		}
 	}
 }

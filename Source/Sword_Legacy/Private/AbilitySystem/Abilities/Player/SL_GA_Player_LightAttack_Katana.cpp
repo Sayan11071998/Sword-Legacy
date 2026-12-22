@@ -1,75 +1,74 @@
 #include "AbilitySystem/Abilities/Player/SL_GA_Player_LightAttack_Katana.h"
-#include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
-#include "Components/Combat/SL_PlayerCombatComponent.h"
-#include "Items/Weapons/SL_PlayerWeapon.h"
-#include "Characters/SL_PlayerCharacter.h"
-#include "Items/Projectiles/SL_ProjectileBase.h"
+#include "AbilitySystem/Abilities/Player/SL_GA_Player_RageHeavenlyStrike.h"
+#include "AbilitySystem/SL_AbilitySystemComponent.h"
+#include "AbilitySystemComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Utilities/SL_FunctionLibrary.h"
 
 USL_GA_Player_LightAttack_Katana::USL_GA_Player_LightAttack_Katana()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
-	
-	ProjectileSpawnSocketName = FName(TEXT("RageSlashSocket"));
 }
 
-void USL_GA_Player_LightAttack_Katana::WhileRageActive_Implementation()
+void USL_GA_Player_LightAttack_Katana::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
+	const FGameplayEventData* TriggerEventData)
 {
-	UAbilityTask_WaitGameplayEvent* WaitEventTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
-		this,
-		SL_GameplayTags::Shared_Event_SpawnProjectile,
-		nullptr,
-		true,
-		true
-	);
-	WaitEventTask->EventReceived.AddDynamic(this, &USL_GA_Player_LightAttack_Katana::OnSpawnProjectileEventReceived);
-	WaitEventTask->ReadyForActivation();
-}
+	AActor* AvatarActor = ActorInfo ? ActorInfo->AvatarActor.Get() : nullptr;
 
-void USL_GA_Player_LightAttack_Katana::OnSpawnProjectileEventReceived(FGameplayEventData Payload)
-{
-	ASL_PlayerCharacter* PlayerCharacter = GetPlayerCharacterFromActorInfo();
-	if (!PlayerCharacter || !ProjectileClass) return;
+	const bool bRageActive = AvatarActor &&
+		USL_FunctionLibrary::NativeDoesActorHaveTag(AvatarActor, SL_GameplayTags::Player_Status_Rage_Active);
 
-	USL_PlayerCombatComponent* CombatComponent = GetPlayerCombatComponentFromActorInfo();
-	if (!CombatComponent) return;
+	const bool bParryFollowUp = AvatarActor &&
+		USL_FunctionLibrary::NativeDoesActorHaveTag(AvatarActor, SL_GameplayTags::Player_Status_JumpToFinisher);
 
-	ASL_PlayerWeapon* EquippedWeapon = CombatComponent->GetPlayerCurrentEquippedWeapon();
-	if (!EquippedWeapon) return;
-
-	UStaticMeshComponent* WeaponMesh = EquippedWeapon->GetWeaponMesh();
-	if (!WeaponMesh) return;
-	
-	FTransform SocketTransform = WeaponMesh->GetSocketTransform(ProjectileSpawnSocketName);
-	FVector SpawnLocation = SocketTransform.GetLocation();
-
-	FVector ForwardVector = PlayerCharacter->GetActorForwardVector();
-	FRotator SpawnRotation = ForwardVector.Rotation();
-
-	FTransform SpawnTransform(SpawnRotation, SpawnLocation);
-
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.Owner = PlayerCharacter;
-	SpawnParams.Instigator = PlayerCharacter;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
-	ASL_ProjectileBase* SpawnedProjectile = GetWorld()->SpawnActor<ASL_ProjectileBase>(
-		ProjectileClass,
-		SpawnTransform,
-		SpawnParams
-	);
-
-	if (SpawnedProjectile && ProjectileDamageEffectClass)
+	// Rage light is its own ability. A parry follow-up still plays the counter montage.
+	if (bRageActive && !bParryFollowUp)
 	{
-		const float RawLevelDamage = CombatComponent->GetPlayerCurrentEquippedWeaponDamageAtLevel(static_cast<float>(GetAbilityLevel()) * RageDamageMultiplier);
-		
-		const FGameplayEffectSpecHandle DamageSpecHandle = MakePlayerDamageEffectSpecHandle(
-			ProjectileDamageEffectClass,
-			RawLevelDamage,
-			SL_GameplayTags::Player_SetByCaller_AttackType_Light,
-			RageComboCount
-		);
+		UGameplayAbility::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
-		SpawnedProjectile->ProjectileDamageEffectSpecHandle = DamageSpecHandle;
+		PrepareComboAttack();
+		ResetComboCount();
+
+		USL_AbilitySystemComponent* AbilitySystem = ActorInfo
+			? Cast<USL_AbilitySystemComponent>(ActorInfo->AbilitySystemComponent.Get())
+			: nullptr;
+
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+
+		if (AbilitySystem)
+		{
+			TryStartRageHeavenlyStrike(ActorInfo);
+		}
+
+		return;
 	}
+
+	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
+}
+
+bool USL_GA_Player_LightAttack_Katana::TryStartRageHeavenlyStrike(const FGameplayAbilityActorInfo* ActorInfo) const
+{
+	USL_AbilitySystemComponent* AbilitySystem = ActorInfo
+		? Cast<USL_AbilitySystemComponent>(ActorInfo->AbilitySystemComponent.Get())
+		: nullptr;
+
+	if (!AbilitySystem) return false;
+
+	if (AbilitySystem->TryActivateAbilityByTag(SL_GameplayTags::Player_Ability_RageHeavenlyStrike))
+	{
+		return true;
+	}
+
+	// A Blueprint grant can wipe the asset tag, so also look for the strike class.
+	for (const FGameplayAbilitySpec& Spec : AbilitySystem->GetActivatableAbilities())
+	{
+		if (!Spec.Ability || !Spec.Ability->GetClass()->IsChildOf(USL_GA_Player_RageHeavenlyStrike::StaticClass())) continue;
+
+		if (Spec.IsActive()) return true;
+
+		return AbilitySystem->TryActivateAbility(Spec.Handle);
+	}
+
+	return false;
 }

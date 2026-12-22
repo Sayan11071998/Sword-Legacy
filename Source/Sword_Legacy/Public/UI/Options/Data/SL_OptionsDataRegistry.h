@@ -15,9 +15,7 @@ class SWORD_LEGACY_API USL_OptionsDataRegistry : public UObject
 public:
 	// Gets called by options screen right after the object of type USL_OptionsDataRegistry is created.
 	void InitOptionsDataRegistry(TObjectPtr<ULocalPlayer> InOwningLocalPlayer);
-	
-	const TArray<TObjectPtr<USL_ListDataObject_Collection>>& GetRegisteredOptionsTabCollections() const { return RegisteredOptionsTabCollections; }
-	
+
 	const TArray<USL_ListDataObject_Base*> GetListSourceItemsBySelectedTabID(const FName& InSelectedTabID);
 	
 	void RegisterPlayerMappableMappingContexts(UEnhancedInputUserSettings* EIUserSettings) const;
@@ -35,4 +33,7 @@ private:
 	
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USL_ListDataObject_Collection>> RegisteredOptionsTabCollections;
+
+public:
+	FORCEINLINE const TArray<TObjectPtr<USL_ListDataObject_Collection>>& GetRegisteredOptionsTabCollections() const { return RegisteredOptionsTabCollections; }
 };

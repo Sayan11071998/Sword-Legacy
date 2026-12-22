@@ -25,6 +25,12 @@ void USL_GA_Player_TargetLock::ActivateAbility(const FGameplayAbilitySpecHandle 
 	const FGameplayEventData* TriggerEventData)
 {
 	TryLockOnTarget();
+
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->AddCameraActionState(SL_GameplayTags::Player_ActionState_LockOn);
+	}
+
 	InitTargetLockMovement();
 	InitTargetLockMappingContext();
 	
@@ -68,6 +74,11 @@ void USL_GA_Player_TargetLock::EndAbility(const FGameplayAbilitySpecHandle Handl
 	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
 	bool bReplicateEndAbility, bool bWasCancelled)
 {
+	if (ASL_PlayerCharacter* Player = GetPlayerCharacterFromActorInfo())
+	{
+		Player->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_LockOn);
+	}
+
 	ResetTargetLockMovement();
 	ResetTargetLockMappingContext();
 	Cleanup();
@@ -123,6 +134,24 @@ void USL_GA_Player_TargetLock::TryLockOnTarget()
 	}
 }
 
+void USL_GA_Player_TargetLock::RetargetFromVanishedActor()
+{
+	AActor* VanishedActor = CurrentLockedActor;
+	GetAvailableActorsToLock();
+	AvailableActorsToLock.Remove(VanishedActor);
+
+	CurrentLockedActor = GetNearestTargetFromAvailableActors(AvailableActorsToLock);
+
+	if (!CurrentLockedActor)
+	{
+		CancelTargetLockAbility();
+		return;
+	}
+
+	DrawTargetLockWidget();
+	SetTargetLockWidgetPosition();
+}
+
 void USL_GA_Player_TargetLock::GetAvailableActorsToLock()
 {
 	AvailableActorsToLock.Empty();
@@ -147,10 +176,12 @@ void USL_GA_Player_TargetLock::GetAvailableActorsToLock()
 	{
 		if (AActor* HitActor = TraceHit.GetActor())
 		{
-			if (HitActor != GetPlayerCharacterFromActorInfo())
-			{
-				AvailableActorsToLock.AddUnique(HitActor);
-			}
+			if (HitActor == GetPlayerCharacterFromActorInfo()) continue;
+
+			if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Shared_Status_Death)) continue;
+			if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Enemy_Status_Vanished)) continue;
+
+			AvailableActorsToLock.AddUnique(HitActor);
 		}
 	}
 }
@@ -280,12 +311,18 @@ void USL_GA_Player_TargetLock::OnTargetLockTick(float DeltaTime)
 		CancelTargetLockAbility();
 		return;
 	}
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(CurrentLockedActor, SL_GameplayTags::Enemy_Status_Vanished))
+	{
+		RetargetFromVanishedActor();
+		return;
+	}
 	
 	SetTargetLockWidgetPosition();
 	
 	const bool bShouldOverrideRotation =
-		!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Rolling) &&
-			!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Blocking);
+		!USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Rolling)
+		&& !USL_FunctionLibrary::NativeDoesActorHaveTag(GetPlayerCharacterFromActorInfo(), SL_GameplayTags::Player_Status_Evading);
 	
 	if (bShouldOverrideRotation)
 	{

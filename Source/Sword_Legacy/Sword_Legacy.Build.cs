@@ -23,6 +23,7 @@ public class Sword_Legacy : ModuleRules
 			"UMG",
 			"AIModule",
 			"MotionWarping",
+			"GameplayCameras",
 			"NavigationSystem",
 			"CommonUI",
 			"DeveloperSettings",

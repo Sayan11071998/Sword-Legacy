@@ -4,6 +4,8 @@
 #include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
 #include "SL_GA_Player_Roll.generated.h"
 
+class UAnimMontage;
+
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Player_Roll : public USL_PlayerGameplayAbility
 {

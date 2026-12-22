@@ -35,23 +35,19 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Loading Screen")
 	void ShowLoadingScreen(const FString& Reason = TEXT("Loading"));
-
-	UFUNCTION(BlueprintPure, Category = "Loading Screen")
-	bool IsHoldingGameplay() const { return bHoldGameplay; }
-
-	UFUNCTION(BlueprintPure, Category = "Loading Screen")
-	bool IsGameplayReady() const { return bGameplayReady; }
-
-	FOnGameplayReadyAfterLoading OnGameplayReady;
 	
 	UPROPERTY(BlueprintAssignable)
 	FOnLoadingReasonUpdatedDelegate OnLoadingReasonUpdated;
+
+	FOnGameplayReadyAfterLoading OnGameplayReady;
 	
 private:
+	// Map Load
 	void OnMapPreLoaded(const FWorldContext& WorldContext, const FString& MapName);
 	void OnMapPostLoaded(UWorld* LoadedWorld);
 	void OnWorldBeginTearDown(UWorld* World);
 	
+	// Visibility
 	void TryUpdateLoadingScreen();
 	
 	bool IsPreLoadScreenActive() const;
@@ -70,6 +66,7 @@ private:
 	
 	void ApplyLoadingScreenPerformanceSettings(bool bEnableLoadingScreen);
 	
+	// Gameplay Hold
 	void HoldGameplayForLoadingScreen();
 	
 	void ReleaseGameplayHold();
@@ -96,4 +93,11 @@ private:
 	TObjectPtr<UUserWidget> CachedLoadingScreenUserWidget;
 
 	TSharedPtr<SWidget> CachedCreatedLoadingScreenWidget;
+
+public:
+	UFUNCTION(BlueprintPure, Category = "Loading Screen")
+	FORCEINLINE bool IsHoldingGameplay() const { return bHoldGameplay; }
+
+	UFUNCTION(BlueprintPure, Category = "Loading Screen")
+	FORCEINLINE bool IsGameplayReady() const { return bGameplayReady; }
 };

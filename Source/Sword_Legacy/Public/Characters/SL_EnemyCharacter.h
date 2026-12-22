@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "Engine/EngineTypes.h"
 #include "Components/TimelineComponent.h"
 #include "Interfaces/SL_EnemyDeathInterface.h"
 #include "SL_EnemyCharacter.generated.h"
@@ -76,6 +77,12 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
 	FName RightHandCollisionBoxAttachBoneName;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BlockChance = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0"))
+	float DefenseDistance = 250.f;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	TObjectPtr<USL_EnemyUIComponent> EnemyUIComponent;
@@ -120,6 +127,7 @@ protected:
 #pragma endregion
 	
 private:
+	// Startup
 	void InitEnemyStartupData();
 	
 	TSharedPtr<struct FStreamableHandle> StartupDataStreamableHandle;
@@ -127,6 +135,7 @@ private:
 	FTimeline DissolveTimeline;
 	FTimeline EntryRestoreTimeline;
     
+	// Dissolve
 	UFUNCTION()
 	void HandleDissolveUpdate(float Value);
     
@@ -141,10 +150,42 @@ private:
 
 	float CurrentEntryDissolveAmount = 1.f;
 	bool bEntryRestoreFinished = false;
+
+	// Parry Rebound
+	void ReleaseParryReboundLock();
+
+	FTimerHandle ParryReboundLockTimer;
+
+	float NextDamageMarkTime = 0.f;
+
+	// Vanish
+	void EndVisibleWindow();
+
+	bool bIsVanished = false;
+	bool bHasSavedCapsuleCollision = false;
+	ECollisionEnabled::Type SavedCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
+	FTimerHandle VisibleWindowTimer;
 	
 public:
+	// Dissolve
 	float GetSpawnedWeaponDissolveAmount() const;
 
+	void ApplyDissolveAmount(float Amount);
+
+	void SetVanished(bool bInVanished);
+
+	void BeginVisibleWindow(float Duration = 4.5f);
+
+	// Defense
+	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
+
+	bool RespondToIncomingAttack(const AActor* Attacker);
+
+	void MarkTookDamage();
+
+	void ForceParryRebound(AActor* InstigatorActor);
+
+	FORCEINLINE bool IsVanished() const { return bIsVanished; }
 	FORCEINLINE TObjectPtr<USL_EnemyCombatComponent> GetEnemyCombatComponent() const { return EnemyCombatComponent; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetLeftHandCollisionBox() const { return LeftHandCollisionBox; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetRightHandCollisionBox() const { return RightHandCollisionBox; }

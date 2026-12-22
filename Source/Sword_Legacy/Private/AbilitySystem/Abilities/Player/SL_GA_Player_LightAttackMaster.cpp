@@ -18,35 +18,58 @@ void USL_GA_Player_LightAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
-	if (ComboCountResetTimerHandle.IsValid())
-	{
-		GetWorld()->GetTimerManager().ClearTimer(ComboCountResetTimerHandle);
-	}
+	PrepareComboAttack();
 
 	AActor* AvatarActor = GetAvatarActorFromActorInfo();
 	const bool bJumpToFinisher = AvatarActor &&
 		USL_FunctionLibrary::NativeDoesActorHaveTag(AvatarActor, SL_GameplayTags::Player_Status_JumpToFinisher);
 
-	if (bJumpToFinisher)
+	int32 ComboCount = GetComboCount();
+	UAnimMontage* ChosenMontage = nullptr;
+
+	// Parry counter uses its own montage and damage count, and does not advance the combo.
+	if (bJumpToFinisher && ParryCounterMontage)
 	{
-		CurrentLightAttackComboCount = LightAttackMontagesMap.Num();
+		ChosenMontage = ParryCounterMontage;
+		UsedComboCount = ParryCounterDamageCount;
+
+		ResetComboCount();
+	}
+	else
+	{
+		// No counter montage assigned, so the last light in the map is the finisher.
+		if (bJumpToFinisher)
+		{
+			ComboCount = LightAttackMontagesMap.Num();
+		}
+
+		UsedComboCount = ComboCount;
+
+		if (TObjectPtr<UAnimMontage>* FoundMontage = LightAttackMontagesMap.Find(ComboCount))
+		{
+			ChosenMontage = FoundMontage->Get();
+		}
 	}
 
-	UsedComboCount = CurrentLightAttackComboCount;
+	UAnimMontage* MontageToPlay = ChosenMontage;
+	const bool bPlayedParryCounter = bJumpToFinisher && ParryCounterMontage;
 
-	TObjectPtr<UAnimMontage>* MontageToPlay = LightAttackMontagesMap.Find(CurrentLightAttackComboCount);
-
-	if (!MontageToPlay || !(*MontageToPlay))
+	if (!MontageToPlay)
 	{
-		CurrentLightAttackComboCount = 1;
-		MontageToPlay = LightAttackMontagesMap.Find(CurrentLightAttackComboCount);
-		
-		if (!MontageToPlay || !(*MontageToPlay))
+		ComboCount = 1;
+		if (TObjectPtr<UAnimMontage>* FoundMontage = LightAttackMontagesMap.Find(ComboCount))
+		{
+			MontageToPlay = FoundMontage->Get();
+		}
+
+		if (!MontageToPlay)
 		{
 			EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 			return;
 		}
 	}
+
+	SetupMeleeMotionWarp(LightAttackWarpTargetName, LightAttackWarpDistance, LightAttackStopDistance, LightAttackWarpHalfAngle);
 	
 	UAbilityTask_WaitGameplayEvent* WaitMeleeHitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
 		this,
@@ -61,24 +84,26 @@ void USL_GA_Player_LightAttackMaster::ActivateAbility(const FGameplayAbilitySpec
 	UAbilityTask_PlayMontageAndWait* PlayMontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
 		this,
 		NAME_None,
-		*MontageToPlay,
+		MontageToPlay,
 		1.0f
 	);
-	PlayMontageTask->OnCompleted.AddDynamic(this, &USL_GA_Player_LightAttackMaster::OnMontageCompleted);
-	PlayMontageTask->OnBlendOut.AddDynamic(this, &USL_GA_Player_LightAttackMaster::OnMontageCompleted);
-	PlayMontageTask->OnInterrupted.AddDynamic(this, &USL_GA_Player_LightAttackMaster::OnMontageCompleted);
-	PlayMontageTask->OnCancelled.AddDynamic(this, &USL_GA_Player_LightAttackMaster::OnMontageCompleted);
-	PlayMontageTask->ReadyForActivation();
-	
-	const int32 TotalMontages = LightAttackMontagesMap.Num();
 
-	if (CurrentLightAttackComboCount == TotalMontages)
+	BindComboMontage(PlayMontageTask, MontageToPlay);
+
+	PlayMontageTask->ReadyForActivation();
+
+	if (!bPlayedParryCounter)
 	{
-		ResetLightAttackComboCount();
-	}
-	else
-	{
-		CurrentLightAttackComboCount++;
+		const int32 TotalMontages = LightAttackMontagesMap.Num();
+
+		if (ComboCount == TotalMontages)
+		{
+			ResetComboCount();
+		}
+		else
+		{
+			SetComboCount(ComboCount + 1);
+		}
 	}
 
 	if (AvatarActor && USL_FunctionLibrary::NativeDoesActorHaveTag(AvatarActor, SL_GameplayTags::Player_Status_Rage_Active))
@@ -103,6 +128,8 @@ void USL_GA_Player_LightAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
 	if (!TargetActor || !DamageSpecHandle.IsValid()) return;
+
+	if (USL_FunctionLibrary::NotifyEnemyBlockedAttack(GetAvatarActorFromActorInfo(), TargetActor)) return;
 
 	if (WeaponHitSoundGameplayCueTag.IsValid())
 	{
@@ -136,30 +163,6 @@ void USL_GA_Player_LightAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 			}
 		}
 	}
-}
-
-void USL_GA_Player_LightAttackMaster::ResetLightAttackComboCount()
-{
-	CurrentLightAttackComboCount = 1;
-
-	AActor* AvatarActor = GetAvatarActorFromActorInfo();
-	if (AvatarActor)
-	{
-		USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(AvatarActor, SL_GameplayTags::Player_Status_JumpToFinisher);
-	}
-}
-
-void USL_GA_Player_LightAttackMaster::OnMontageCompleted()
-{
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
-
-	GetWorld()->GetTimerManager().SetTimer(
-		ComboCountResetTimerHandle,
-		this,
-		&USL_GA_Player_LightAttackMaster::ResetLightAttackComboCount,
-		ComboResetTime,
-		false
-	);
 }
 
 void USL_GA_Player_LightAttackMaster::WhileRageActive_Implementation() { }

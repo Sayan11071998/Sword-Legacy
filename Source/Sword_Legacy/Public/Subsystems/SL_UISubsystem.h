@@ -33,6 +33,7 @@ public:
 	virtual void Deinitialize() override;
 	// ~ End USubsystem Interface
 	
+	// Widget Stacks
 	void PushSoftWidgetToStackAsync(
 		const FGameplayTag& InWidgetStackTag,
 		TSoftClassPtr<USL_Widget_Activatable_Base> InSoftWidgetClass,
@@ -50,6 +51,7 @@ public:
 
 	void RemoveWidgetFromStack(const FGameplayTag& InWidgetStackTag, USL_Widget_Activatable_Base* WidgetToRemove);
 
+	// HUD
 	void PushPlayerHUD(TSoftClassPtr<USL_Widget_Activatable_Base> PlayerHUDClass);
 
 	void RemovePlayerHUD();
@@ -65,6 +67,7 @@ public:
 private:
 	void HandleWorldBeginTearDown(UWorld* World);
 
+	// HUD Fade
 	void SetGameHUDOpacity(float Opacity);
 
 	void StartGameHUDFade();

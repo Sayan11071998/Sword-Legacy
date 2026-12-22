@@ -5,6 +5,7 @@
 #include "Engine/AssetManager.h"
 #include "DataAssets/StartupData/SL_DataAsset_StartupData_Enemy.h"
 #include "Items/Weapons/SL_WeaponBase.h"
+#include "Components/MeshComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "NiagaraComponent.h"
@@ -16,8 +17,15 @@
 #include "Utilities/SL_FunctionLibrary.h"
 #include "Animation/AnimMontage.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
+#include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_DeathBase.h"
+#include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_ParryRebound.h"
+#include "AIController.h"
+#include "Animation/AnimInstance.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "TimerManager.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "TimerManager.h"
 
 ASL_EnemyCharacter::ASL_EnemyCharacter()
 {
@@ -137,6 +145,11 @@ void ASL_EnemyCharacter::Tick(float DeltaTime)
 
 void ASL_EnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibleWindowTimer);
+	}
+
 	if (StartupDataStreamableHandle.IsValid())
 	{
 		StartupDataStreamableHandle->CancelHandle();
@@ -321,6 +334,29 @@ void ASL_EnemyCharacter::HandleDissolveUpdate(float Value)
 	}
 }
 
+void ASL_EnemyCharacter::ApplyDissolveAmount(float Amount)
+{
+	HandleDissolveUpdate(Amount);
+
+	const bool bShowBody = Amount < 0.99f;
+
+	if (GetMesh())
+	{
+		GetMesh()->SetVisibility(bShowBody, true);
+	}
+
+	if (EnemyCombatComponent)
+	{
+		if (ASL_WeaponBase* EquippedWeapon = EnemyCombatComponent->GetCharacterCurrentEquippedWeapon())
+		{
+			if (UMeshComponent* WeaponMesh = EquippedWeapon->GetWeaponMesh())
+			{
+				WeaponMesh->SetVisibility(bShowBody, true);
+			}
+		}
+	}
+}
+
 void ASL_EnemyCharacter::HandleDissolveFinished()
 {
 	if (EnemyCombatComponent)
@@ -347,6 +383,12 @@ void ASL_EnemyCharacter::HandleEntryRestoreUpdate(float Value)
 {
 	CurrentEntryDissolveAmount = Value;
 
+	if (bIsVanished)
+	{
+		ApplyDissolveAmount(1.f);
+		return;
+	}
+
 	if (GetMesh())
 	{
 		GetMesh()->SetScalarParameterValueOnMaterials(DissolveParameterName, Value);
@@ -367,7 +409,269 @@ void ASL_EnemyCharacter::HandleEntryRestoreUpdate(float Value)
 void ASL_EnemyCharacter::HandleEntryRestoreFinished()
 {
 	bEntryRestoreFinished = true;
+
+	if (bIsVanished)
+	{
+		ApplyDissolveAmount(1.f);
+		return;
+	}
+
 	HandleEntryRestoreUpdate(0.f);
+}
+
+void ASL_EnemyCharacter::SetVanished(bool bInVanished)
+{
+	if (bIsVanished == bInVanished) return;
+
+	bIsVanished = bInVanished;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibleWindowTimer);
+	}
+
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
+
+	if (bInVanished)
+	{
+		ApplyDissolveAmount(1.f);
+
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			if (!bHasSavedCapsuleCollision)
+			{
+				SavedCapsuleCollision = Capsule->GetCollisionEnabled();
+				bHasSavedCapsuleCollision = true;
+			}
+
+			Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			Movement->StopMovementImmediately();
+			Movement->DisableMovement();
+		}
+
+		if (AAIController* AIController = Cast<AAIController>(GetController()))
+		{
+			AIController->StopMovement();
+		}
+
+		USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_Vanished);
+		return;
+	}
+
+	ApplyDissolveAmount(0.f);
+
+	if (bHasSavedCapsuleCollision)
+	{
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			Capsule->SetCollisionEnabled(SavedCapsuleCollision);
+		}
+	}
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->SetMovementMode(MOVE_Walking);
+	}
+
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Status_Vanished);
+}
+
+void ASL_EnemyCharacter::BeginVisibleWindow(float Duration)
+{
+	SetVanished(false);
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
+
+	if (Duration <= 0.f) return;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(VisibleWindowTimer, this, &ASL_EnemyCharacter::EndVisibleWindow, Duration, false);
+	}
+}
+
+void ASL_EnemyCharacter::EndVisibleWindow()
+{
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
+}
+
+bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) const
+{
+	if (!Attacker || BlockChance <= 0.f) return false;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(const_cast<ASL_EnemyCharacter*>(this), SL_GameplayTags::Shared_Status_Death)) return false;
+
+	if (FVector::Dist2D(GetActorLocation(), Attacker->GetActorLocation()) > DefenseDistance) return false;
+
+	return FMath::FRand() <= BlockChance;
+}
+
+bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
+{
+	if (!WantsToBlockIncomingAttack(Attacker)) return false;
+
+	// A committed swing keeps going. Block starts only before the attack begins.
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Unblockable)) return false;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return false;
+
+	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
+	if (!AbilitySystemComponent) return false;
+
+	TArray<FGameplayAbilitySpec*> BlockSpecs;
+	AbilitySystemComponent->GetActivatableGameplayAbilitySpecsByAllMatchingTags(
+		SL_GameplayTags::Enemy_Ability_Block.GetTag().GetSingleTagContainer(),
+		BlockSpecs
+	);
+
+	// The giant has no block. Cancelling here was cutting off the swing and then failing to block.
+	if (BlockSpecs.IsEmpty()) return false;
+
+	FGameplayTagContainer AttackTags;
+	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_Melee);
+	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_HeavyMelee);
+	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_Combo);
+	AttackTags.AddTag(SL_GameplayTags::Enemy_Ability_VanishAttack);
+	AbilitySystemComponent->CancelAbilities(&AttackTags);
+
+	if (!AbilitySystemComponent->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_Block)) return false;
+
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_IncomingAttack);
+
+	return true;
+}
+
+void ASL_EnemyCharacter::MarkTookDamage()
+{
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Shared_Status_Death)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Blocking)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Dodging)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Rebounding)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_TookDamage)) return;
+
+	UWorld* World = GetWorld();
+	if (!World || World->GetTimeSeconds() < NextDamageMarkTime) return;
+
+	// One mark per hit window, so a combo does not pull them out of the fight on every blow.
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_TookDamage);
+	NextDamageMarkTime = World->GetTimeSeconds() + 2.5f;
+}
+
+void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
+{
+	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
+
+	if (!AbilitySystemComponent) return;
+
+	GetWorldTimerManager().ClearTimer(ParryReboundLockTimer);
+
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_Rebounding);
+	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_UnderAttack);
+
+	if (InstigatorActor)
+	{
+		const FRotator LookAtRot = UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), InstigatorActor->GetActorLocation());
+
+		SetActorRotation(FRotator(0.f, LookAtRot.Yaw, 0.f));
+	}
+
+	FGameplayAbilitySpecHandle ReboundHandle;
+	UAnimMontage* ReboundMontage = nullptr;
+
+	// Cancelling one ability can start another in the same frame, so sweep twice before the rebound plays.
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		TArray<FGameplayAbilitySpecHandle> HandlesToCancel;
+
+		for (const FGameplayAbilitySpec& Spec : AbilitySystemComponent->GetActivatableAbilities())
+		{
+			if (!Spec.Ability) continue;
+
+			if (Spec.Ability->GetClass()->IsChildOf(USL_GA_Enemy_ParryRebound::StaticClass()))
+			{
+				ReboundHandle = Spec.Handle;
+
+				if (const USL_GA_Enemy_ParryRebound* ReboundAbility = Cast<USL_GA_Enemy_ParryRebound>(Spec.Ability))
+				{
+					ReboundMontage = ReboundAbility->GetReboundMontage();
+				}
+
+				continue;
+			}
+
+			if (Spec.Ability->GetClass()->IsChildOf(USL_GA_Enemy_DeathBase::StaticClass())) continue;
+
+			if (Spec.IsActive())
+			{
+				HandlesToCancel.Add(Spec.Handle);
+			}
+		}
+
+		if (HandlesToCancel.IsEmpty()) break;
+
+		for (const FGameplayAbilitySpecHandle& Handle : HandlesToCancel)
+		{
+			AbilitySystemComponent->CancelAbilityHandle(Handle);
+		}
+	}
+
+	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+	{
+		if (UAnimInstance* AnimInstance = CharacterMesh->GetAnimInstance())
+		{
+			AnimInstance->StopAllMontages(0.f);
+			AnimInstance->Montage_Stop(0.f);
+		}
+	}
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->StopMovementImmediately();
+	}
+
+	if (AAIController* AIController = Cast<AAIController>(GetController()))
+	{
+		AIController->StopMovement();
+	}
+	
+	if (ReboundHandle.IsValid() && AbilitySystemComponent->TryActivateAbility(ReboundHandle)) return;
+
+	// If the rebound ability does not start, play its montage here and drop the lock tags when that montage ends.
+
+	float ReboundLength = 0.2f;
+
+	if (ReboundMontage)
+	{
+		if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+		{
+			if (UAnimInstance* AnimInstance = CharacterMesh->GetAnimInstance())
+			{
+				const float PlayedLength = AnimInstance->Montage_Play(ReboundMontage, 1.f, EMontagePlayReturnType::MontageLength, 0.f, true);
+				
+				if (PlayedLength > 0.f)
+				{
+					ReboundLength = PlayedLength;
+				}
+			}
+		}
+	}
+
+	GetWorldTimerManager().SetTimer(
+		ParryReboundLockTimer,
+		this,
+		&ASL_EnemyCharacter::ReleaseParryReboundLock,
+		ReboundLength,
+		false
+	);
+}
+
+void ASL_EnemyCharacter::ReleaseParryReboundLock()
+{
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Status_Rebounding);
+	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Status_UnderAttack);
 }
 
 float ASL_EnemyCharacter::GetSpawnedWeaponDissolveAmount() const
