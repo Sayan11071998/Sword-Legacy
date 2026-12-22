@@ -27,7 +27,7 @@ class SWORD_LEGACY_API USL_ActionStateCameraDirector : public UCameraDirector
 public:
 	USL_ActionStateCameraDirector(const FObjectInitializer& ObjectInitializer);
 
-	void EnsureRigTransition(float BlendTime);
+	void EnsureRigTransition();
 
 protected:
 	virtual FCameraDirectorEvaluatorPtr OnBuildEvaluator(FCameraDirectorEvaluatorBuilder& Builder) const override;

@@ -50,7 +50,6 @@ void USL_GA_Player_Evade::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 
 	IgnoreAnimationRootMotion();
 	StartEvadeInvincibility();
-	SpawnEvadeSilhouette();
 	ListenForPerfectEvade();
 
 	if (HasPerfectEvadeOpening())
@@ -92,7 +91,6 @@ void USL_GA_Player_Evade::EndAbility(const FGameplayAbilitySpecHandle Handle,
 	if (bWasCancelled)
 	{
 		RestorePerfectEvadeSlowMotion();
-		ClearPerfectEvadeCamera();
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -393,8 +391,8 @@ void USL_GA_Player_Evade::StartPerfectEvade()
 		USL_FunctionLibrary::AddGameplayTagToActorIfNone(AvatarActor, SL_GameplayTags::Player_Status_PerfectEvading);
 	}
 
+	SpawnEvadeSilhouette();
 	StartPerfectEvadeSlowMotion();
-	StartPerfectEvadeCamera();
 }
 
 void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
@@ -447,29 +445,6 @@ void USL_GA_Player_Evade::RestorePerfectEvadeSlowMotion()
 	bPerfectEvadeSlowMotionActive = false;
 }
 
-void USL_GA_Player_Evade::StartPerfectEvadeCamera()
-{
-	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
-
-	if (!PlayerChar) return;
-
-	bPerfectEvadeCameraActive = true;
-	PlayerChar->AddCameraActionState(SL_GameplayTags::Player_ActionState_Dodging);
-}
-
-void USL_GA_Player_Evade::ClearPerfectEvadeCamera()
-{
-	if (!bPerfectEvadeCameraActive) return;
-
-	if (ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo())
-	{
-		PlayerChar->RemoveCameraActionState(SL_GameplayTags::Player_ActionState_Dodging);
-		PlayerChar->ClearFixedCombatCamera();
-	}
-
-	bPerfectEvadeCameraActive = false;
-}
-
 float USL_GA_Player_Evade::GetPerfectEvadeTimerRate(float RealTimeDuration) const
 {
 	if (bPerfectEvadeSlowMotionActive && PerfectEvadeSlowMotionScale > 0.f && PerfectEvadeSlowMotionScale < 1.f)
@@ -508,7 +483,6 @@ void USL_GA_Player_Evade::ClearPerfectEvadePlayerTimer(FTimerHandle& TimerHandle
 void USL_GA_Player_Evade::OnSlowMotionFinished()
 {
 	RestorePerfectEvadeSlowMotion();
-	ClearPerfectEvadeCamera();
 }
 
 void USL_GA_Player_Evade::OnPerfectEvadeEventReceived(FGameplayEventData Payload)

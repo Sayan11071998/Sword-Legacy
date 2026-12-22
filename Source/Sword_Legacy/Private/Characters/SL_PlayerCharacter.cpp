@@ -367,7 +367,6 @@ bool ASL_PlayerCharacter::ShouldApplySoftCombatCameraFraming() const
 	if (ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_LockOn)
 		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_SpecialDash)
 		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_SpecialJump)
-		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_Dodging)
 		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavyBlink)
 		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_RageHeavenlyStrike)
 		|| ActionStates.HasTagExact(SL_GameplayTags::Player_ActionState_BossPhaseIntro))

@@ -101,8 +101,6 @@ private:
 	void StartPerfectEvade();
 	void StartPerfectEvadeSlowMotion();
 	void RestorePerfectEvadeSlowMotion();
-	void StartPerfectEvadeCamera();
-	void ClearPerfectEvadeCamera();
 	float GetPerfectEvadeTimerRate(float RealTimeDuration) const;
 	void SetPerfectEvadePlayerTimer(FTimerHandle& TimerHandle, FTimerDelegate TimerDelegate, float RealTimeDuration, bool bLoop);
 	void ClearPerfectEvadePlayerTimer(FTimerHandle& TimerHandle);
@@ -112,7 +110,6 @@ private:
 	bool bAnimationRootMotionIgnored = false;
 	bool bPerfectEvadeSlowMotionActive = false;
 	bool bPerfectEvadeStarted = false;
-	bool bPerfectEvadeCameraActive = false;
 	bool bEvadeFinished = false;
 	
 	UFUNCTION()
