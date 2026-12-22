@@ -16,6 +16,7 @@ public:
 
 	// ~ Begin USL_PawnCombatComponent Interface
 	virtual void OnHitTargetActor(AActor* HitActor) override;
+	virtual bool IsMeleeHitWindowActive() const override;
 	// ~ End USL_PawnCombatComponent Interface
 
 	void SetMeleeHitAssistTarget(AActor* Target);

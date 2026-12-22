@@ -55,6 +55,24 @@ bool USL_FunctionLibrary::NotifyEnemyBlockedAttack(AActor* InAttacker, AActor* I
 	return true;
 }
 
+bool USL_FunctionLibrary::NotifyPlayerOfPerfectEvade(AActor* InDefender, AActor* InAttacker)
+{
+	if (!InDefender) return false;
+
+	if (!NativeDoesActorHaveTag(InDefender, SL_GameplayTags::Player_Status_Evading)) return false;
+
+	if (!NativeDoesActorHaveTag(InDefender, SL_GameplayTags::Shared_Status_Invincible)) return false;
+
+	FGameplayEventData EventData;
+	EventData.Instigator = InAttacker;
+	EventData.Target = InDefender;
+	EventData.EventTag = SL_GameplayTags::Player_Event_PerfectEvade;
+
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(InDefender, SL_GameplayTags::Player_Event_PerfectEvade, EventData);
+
+	return true;
+}
+
 int32 USL_FunctionLibrary::GetCurrentGameDifficultyAbilityLevel()
 {
 	if (const USL_GameUserSettings* GameUserSettings = USL_GameUserSettings::Get())

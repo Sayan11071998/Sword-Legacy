@@ -37,6 +37,9 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	void ToggleWeaponCollision(bool bShouldEnable, ESL_ToggleDamageType ToggleDamageType = ESL_ToggleDamageType::CurrentEquippedWeapon);
+
+	UFUNCTION(BlueprintPure, Category = "Pawn|Combat")
+	virtual bool IsMeleeHitWindowActive() const;
 	
 	UPROPERTY(BlueprintReadWrite, Category = "Pawn|Combat")
 	FGameplayTag CurrentEquippedWeaponTag;

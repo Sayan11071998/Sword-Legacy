@@ -61,6 +61,11 @@ ASL_WeaponBase* USL_PawnCombatComponent::GetCharacterCurrentEquippedWeapon() con
 	return GetCharacterCarriedWeaponByTag(CurrentEquippedWeaponTag);
 }
 
+bool USL_PawnCombatComponent::IsMeleeHitWindowActive() const
+{
+	return bWeaponCollisionActive;
+}
+
 void USL_PawnCombatComponent::ToggleWeaponCollision(bool bShouldEnable, ESL_ToggleDamageType ToggleDamageType)
 {
 	if (ToggleDamageType == ESL_ToggleDamageType::CurrentEquippedWeapon)

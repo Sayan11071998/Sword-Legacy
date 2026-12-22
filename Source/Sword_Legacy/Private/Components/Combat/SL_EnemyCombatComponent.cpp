@@ -22,6 +22,11 @@ void USL_EnemyCombatComponent::SetMeleeHitAssistTarget(AActor* Target)
 	MeleeHitAssistTarget = Target;
 }
 
+bool USL_EnemyCombatComponent::IsMeleeHitWindowActive() const
+{
+	return bWeaponCollisionActive || bLeftHandCollisionActive || bRightHandCollisionActive;
+}
+
 void USL_EnemyCombatComponent::RefreshMeleeTraceTickState()
 {
 	const bool bAnyActive = bLeftHandCollisionActive || bRightHandCollisionActive || bWeaponCollisionActive;
@@ -195,6 +200,8 @@ void USL_EnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 	FGameplayEventData EventData;
 	EventData.Instigator = GetOwningPawn();
 	EventData.Target = HitActor;
+
+	USL_FunctionLibrary::NotifyPlayerOfPerfectEvade(HitActor, GetOwningPawn());
 	
 	if (bIsValidBlock)
 	{

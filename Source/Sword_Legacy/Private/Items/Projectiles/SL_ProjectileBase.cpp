@@ -172,7 +172,18 @@ void ASL_ProjectileBase::HandleApplyProjectileDamage(TObjectPtr<APawn> InHitPawn
 {
 	checkf(ProjectileDamageEffectSpecHandle.IsValid(), TEXT("Forgot to assign a valid spec handle to the projectile: %s"), *GetActorNameOrLabel());
 
-	if (USL_FunctionLibrary::NativeDoesActorHaveTag(InHitPawn, SL_GameplayTags::Shared_Status_Invincible)) return;
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(InHitPawn, SL_GameplayTags::Shared_Status_Invincible))
+	{
+		AActor* Attacker = GetInstigator();
+
+		if (!Attacker)
+		{
+			Attacker = this;
+		}
+
+		USL_FunctionLibrary::NotifyPlayerOfPerfectEvade(InHitPawn, Attacker);
+		return;
+	}
 	
 	const bool bWasApplied = USL_FunctionLibrary::ApplyGameplayEffectSpecHandleToTargetActor(GetInstigator(), InHitPawn, ProjectileDamageEffectSpecHandle);
 	

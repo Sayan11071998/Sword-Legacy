@@ -4,6 +4,7 @@
 #include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
 #include "SL_GA_Player_Evade.generated.h"
 
+struct FGameplayEventData;
 class UAnimMontage;
 class UMaterialInterface;
 
@@ -79,6 +80,26 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette", meta = (ClampMin = "0.0"))
 	float SilhouetteCatchUpDuration = 0.2f;
+
+	// Perfect Evade
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float PerfectEvadeCheckRadius = 450.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float PerfectEvadeProjectileRadius = 280.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float JumpToFinisherTagDuration = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01", ClampMax = "1.0"))
+	float PerfectEvadeTimeDilation = 0.16f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float PerfectEvadeDilationDuration = 0.42f;
+
+	// 1 keeps the player moving at normal real-time speed while the world slows.
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.1", ClampMax = "1.0"))
+	float EvadePlayerTimeScale = 1.f;
 	
 private:
 	// Montage
@@ -92,8 +113,24 @@ private:
 	// Silhouette
 	void SpawnEvadeSilhouette();
 
+	// Perfect Evade
+	void ListenForPerfectEvade();
+	bool HasPerfectEvadeOpening();
+	bool HasNearbyMeleeHitWindow();
+	bool HasIncomingProjectile();
+	void StartPerfectEvade();
+	void GrantPerfectEvadeReward();
+	void StartPerfectEvadeSlowMotion();
+	void RestorePerfectEvadeSlowMotion();
+	void StartResetJumpToFinisherTimer();
+	void ResetJumpToFinisherState();
+
 	FTimerHandle InvincibleTimerHandle;
+	FTimerHandle SlowMotionTimerHandle;
+	FTimerHandle ResetJumpToFinisherTimerHandle;
 	bool bEvadeInvincibleActive = false;
+	bool bPerfectEvadeSlowMotionActive = false;
+	bool bPerfectEvadeStarted = false;
 	bool bEvadeFinished = false;
 	
 	UFUNCTION()
@@ -101,4 +138,10 @@ private:
 
 	UFUNCTION()
 	void OnInvincibleWindowFinished();
+
+	UFUNCTION()
+	void OnSlowMotionFinished();
+
+	UFUNCTION()
+	void OnPerfectEvadeEventReceived(FGameplayEventData Payload);
 };
