@@ -88,9 +88,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
 	float PerfectEvadeProjectileRadius = 280.f;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
-	float JumpToFinisherTagDuration = 1.f;
-
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01", ClampMax = "1.0"))
 	float PerfectEvadeTimeDilation = 0.16f;
 
@@ -119,15 +116,11 @@ private:
 	bool HasNearbyMeleeHitWindow();
 	bool HasIncomingProjectile();
 	void StartPerfectEvade();
-	void GrantPerfectEvadeReward();
 	void StartPerfectEvadeSlowMotion();
 	void RestorePerfectEvadeSlowMotion();
-	void StartResetJumpToFinisherTimer();
-	void ResetJumpToFinisherState();
 
 	FTimerHandle InvincibleTimerHandle;
 	FTimerHandle SlowMotionTimerHandle;
-	FTimerHandle ResetJumpToFinisherTimerHandle;
 	bool bEvadeInvincibleActive = false;
 	bool bPerfectEvadeSlowMotionActive = false;
 	bool bPerfectEvadeStarted = false;

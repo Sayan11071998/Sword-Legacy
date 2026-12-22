@@ -76,11 +76,6 @@ void USL_GA_Player_Evade::EndAbility(const FGameplayAbilitySpecHandle Handle,
 	ClearEvadeInvincibility();
 	RestorePerfectEvadeSlowMotion();
 
-	if (bPerfectEvadeStarted)
-	{
-		StartResetJumpToFinisherTimer();
-	}
-
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -340,15 +335,6 @@ void USL_GA_Player_Evade::StartPerfectEvade()
 	}
 
 	StartPerfectEvadeSlowMotion();
-	GrantPerfectEvadeReward();
-}
-
-void USL_GA_Player_Evade::GrantPerfectEvadeReward()
-{
-	if (ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo())
-	{
-		USL_FunctionLibrary::AddGameplayTagToActorIfNone(PlayerChar, SL_GameplayTags::Player_Status_JumpToFinisher);
-	}
 }
 
 void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
@@ -398,33 +384,6 @@ void USL_GA_Player_Evade::RestorePerfectEvadeSlowMotion()
 	}
 
 	bPerfectEvadeSlowMotionActive = false;
-}
-
-void USL_GA_Player_Evade::StartResetJumpToFinisherTimer()
-{
-	UWorld* World = GetWorld();
-
-	if (!World || JumpToFinisherTagDuration <= 0.f)
-	{
-		ResetJumpToFinisherState();
-		return;
-	}
-
-	World->GetTimerManager().SetTimer(
-		ResetJumpToFinisherTimerHandle,
-		this,
-		&USL_GA_Player_Evade::ResetJumpToFinisherState,
-		JumpToFinisherTagDuration,
-		false
-	);
-}
-
-void USL_GA_Player_Evade::ResetJumpToFinisherState()
-{
-	if (ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo())
-	{
-		USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(PlayerChar, SL_GameplayTags::Player_Status_JumpToFinisher);
-	}
 }
 
 void USL_GA_Player_Evade::OnSlowMotionFinished()
