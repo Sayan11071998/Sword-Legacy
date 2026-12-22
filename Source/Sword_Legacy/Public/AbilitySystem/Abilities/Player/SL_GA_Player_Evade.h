@@ -63,52 +63,28 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Evade")
 	TObjectPtr<UAnimMontage> FallbackEvadeMontage;
 
-	// Timing
-	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.1"))
-	float EvadePlayRate = 1.2f;
-
-	// Scales the evade montage root motion. 1 keeps the authored distance.
-	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.1", ClampMax = "1.5"))
-	float EvadeDistanceScale = 1.f;
-
-	// 0 keeps the player invincible until the evade ends.
+	// How far the evade travels. The animation no longer decides this distance.
 	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.0"))
-	float InvincibleDuration = 0.45f;
+	float EvadeDistance = 300.f;
 
 	// Silhouette
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette")
 	TObjectPtr<UMaterialInterface> SilhouetteMaterial;
 
+	// How long the frozen shadow stays before it vanishes.
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette", meta = (ClampMin = "0.0"))
-	float SilhouetteHoldDuration = 0.08f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette", meta = (ClampMin = "0.0"))
-	float SilhouetteCatchUpDuration = 0.2f;
-
-	// Perfect Evade
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
-	float PerfectEvadeCheckRadius = 450.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
-	float PerfectEvadeProjectileRadius = 280.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01", ClampMax = "1.0"))
-	float PerfectEvadeTimeDilation = 0.16f;
-
-	// Real-time seconds. Slow motion does not stretch this timer.
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
-	float PerfectEvadeDilationDuration = 1.f;
-
-	// 1 keeps the player moving at normal real-time speed while the world slows.
-	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.1", ClampMax = "1.0"))
-	float EvadePlayerTimeScale = 1.f;
+	float SilhouetteDuration = 0.22f;
 	
 private:
 	// Montage
+	FVector GetEvadeDirection();
 	UAnimMontage* SelectEvadeMontage();
 	UAnimMontage* GetFallbackEvadeMontage() const;
-	void ApplyEvadeDistanceScale();
-	void RestoreEvadeDistanceScale();
+
+	// Movement
+	void StartEvadeMovement(UAnimMontage* EvadeMontage);
+	void IgnoreAnimationRootMotion();
+	void RestoreAnimationRootMotion();
 
 	// Invincibility
 	void StartEvadeInvincibility();
@@ -131,10 +107,9 @@ private:
 	void SetPerfectEvadePlayerTimer(FTimerHandle& TimerHandle, FTimerDelegate TimerDelegate, float RealTimeDuration, bool bLoop);
 	void ClearPerfectEvadePlayerTimer(FTimerHandle& TimerHandle);
 
-	FTimerHandle InvincibleTimerHandle;
 	FTimerHandle SlowMotionTimerHandle;
 	bool bEvadeInvincibleActive = false;
-	bool bEvadeDistanceScaled = false;
+	bool bAnimationRootMotionIgnored = false;
 	bool bPerfectEvadeSlowMotionActive = false;
 	bool bPerfectEvadeStarted = false;
 	bool bPerfectEvadeCameraActive = false;
@@ -142,9 +117,6 @@ private:
 	
 	UFUNCTION()
 	void OnMontageCompleted();
-
-	UFUNCTION()
-	void OnInvincibleWindowFinished();
 
 	UFUNCTION()
 	void OnSlowMotionFinished();

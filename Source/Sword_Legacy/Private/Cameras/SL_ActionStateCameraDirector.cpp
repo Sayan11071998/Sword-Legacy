@@ -105,8 +105,22 @@ protected:
 
 		if (!RigToRun) return;
 
+		UCameraRigAsset* DodgeRig = nullptr;
+		for (const FSL_CameraRigByActionState& Entry : Director->ActionStateRigs)
+		{
+			if (Entry.ActionState == SL_GameplayTags::Player_ActionState_Dodging)
+			{
+				DodgeRig = Entry.CameraRig;
+				break;
+			}
+		}
+
+		// Perfect evade is a short beat, so the pull-back and return stay faster than other camera blends.
+		const bool bDodgeCameraTransition = DodgeRig && (RigToRun == DodgeRig || ActiveRig == DodgeRig);
+		const float BlendTime = bDodgeCameraTransition ? 0.1f : Director->RigBlendTime;
+
 		USL_ActionStateCameraDirector* MutableDirector = const_cast<USL_ActionStateCameraDirector*>(Director);
-		MutableDirector->EnsureRigTransition();
+		MutableDirector->EnsureRigTransition(BlendTime);
 
 		FCameraRigActivationDeactivationRequest Request(Context, RigToRun);
 
@@ -117,7 +131,7 @@ protected:
 			DeactivateRequest.RequestType = ECameraRigActivationDeactivationRequestType::Deactivate;
 			OutResult.Requests.Add(DeactivateRequest);
 
-			if (Director->RigBlendTime > 0.f)
+			if (BlendTime > 0.f)
 			{
 				Request.TransitionOverride = Director->GetRigTransition();
 			}
@@ -149,7 +163,7 @@ FCameraDirectorEvaluatorPtr USL_ActionStateCameraDirector::OnBuildEvaluator(FCam
 	return Builder.BuildEvaluator<FSL_ActionStateCameraDirectorEvaluator>();
 }
 
-void USL_ActionStateCameraDirector::EnsureRigTransition()
+void USL_ActionStateCameraDirector::EnsureRigTransition(float BlendTime)
 {
 	if (!RigTransition)
 	{
@@ -171,7 +185,7 @@ void USL_ActionStateCameraDirector::EnsureRigTransition()
 		OrbitBlend->SetDrivingBlend(BlendNode);
 	}
 
-	BlendNode->SetDefaultBlendTime(RigBlendTime);
+	BlendNode->SetDefaultBlendTime(BlendTime);
 }
 
 void USL_ActionStateCameraDirector::OnBuildCameraDirector(UE::Cameras::FCameraBuildLog& BuildLog)

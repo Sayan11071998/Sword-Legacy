@@ -11,7 +11,7 @@
 
 ASL_EvadeSilhouette::ASL_EvadeSilhouette()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
 	SilhouetteRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SilhouetteRoot"));
 	SetRootComponent(SilhouetteRoot);
@@ -20,46 +20,10 @@ ASL_EvadeSilhouette::ASL_EvadeSilhouette()
 	SetCanBeDamaged(false);
 }
 
-void ASL_EvadeSilhouette::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-
-	ACharacter* Source = SourceCharacter.Get();
-
-	if (!Source)
-	{
-		Destroy();
-		return;
-	}
-
-	ElapsedTime += DeltaSeconds;
-
-	if (ElapsedTime <= HoldDuration)
-	{
-		SetActorTransform(HoldTransform);
-		return;
-	}
-
-	const float CatchUpAlpha = CatchUpDuration > 0.f
-		? FMath::Clamp((ElapsedTime - HoldDuration) / CatchUpDuration, 0.f, 1.f)
-		: 1.f;
-	const float EasedAlpha = FMath::InterpEaseIn(0.f, 1.f, CatchUpAlpha, 2.f);
-
-	const FVector NewLocation = FMath::Lerp(HoldTransform.GetLocation(), Source->GetActorLocation(), EasedAlpha);
-	const FRotator NewRotation = FMath::Lerp(HoldTransform.Rotator(), Source->GetActorRotation(), EasedAlpha);
-	SetActorLocationAndRotation(NewLocation, NewRotation);
-
-	if (CatchUpAlpha >= 1.f)
-	{
-		Destroy();
-	}
-}
-
 void ASL_EvadeSilhouette::InitializeFromCharacter(
 	ACharacter* InSourceCharacter,
 	UMaterialInterface* InSilhouetteMaterial,
-	float InHoldDuration,
-	float InCatchUpDuration)
+	float InLifeDuration)
 {
 	if (!InSourceCharacter)
 	{
@@ -67,15 +31,15 @@ void ASL_EvadeSilhouette::InitializeFromCharacter(
 		return;
 	}
 
-	SourceCharacter = InSourceCharacter;
 	SilhouetteMaterial = InSilhouetteMaterial;
-	HoldDuration = FMath::Max(InHoldDuration, 0.f);
-	CatchUpDuration = FMath::Max(InCatchUpDuration, 0.f);
 	HoldTransform = InSourceCharacter->GetActorTransform();
 	SetActorTransform(HoldTransform);
 
 	CaptureCharacterMeshes(InSourceCharacter);
 	CaptureWeaponMesh(InSourceCharacter);
+
+	// The shadow stays at the evade start, then vanishes.
+	SetLifeSpan(FMath::Max(InLifeDuration, 0.01f));
 }
 
 void ASL_EvadeSilhouette::CaptureCharacterMeshes(ACharacter* InSourceCharacter)

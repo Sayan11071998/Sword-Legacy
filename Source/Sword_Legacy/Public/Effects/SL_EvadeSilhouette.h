@@ -19,13 +19,10 @@ class SWORD_LEGACY_API ASL_EvadeSilhouette : public AActor
 public:
 	ASL_EvadeSilhouette();
 
-	virtual void Tick(float DeltaSeconds) override;
-
 	void InitializeFromCharacter(
 		ACharacter* InSourceCharacter,
 		UMaterialInterface* InSilhouetteMaterial,
-		float InHoldDuration,
-		float InCatchUpDuration
+		float InLifeDuration
 	);
 
 private:
@@ -41,16 +38,10 @@ private:
 	void ConfigureCapturedMesh(UMeshComponent* MeshComponent) const;
 	FTransform GetRelativeToSource(const USceneComponent* SourceComponent) const;
 
-	float HoldDuration = 0.08f;
-	float CatchUpDuration = 0.2f;
-	float ElapsedTime = 0.f;
 	FTransform HoldTransform = FTransform::Identity;
 
 	UPROPERTY(VisibleAnywhere, Category = "Silhouette")
 	TObjectPtr<USceneComponent> SilhouetteRoot;
-
-	UPROPERTY()
-	TWeakObjectPtr<ACharacter> SourceCharacter;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> SilhouetteMaterial;
