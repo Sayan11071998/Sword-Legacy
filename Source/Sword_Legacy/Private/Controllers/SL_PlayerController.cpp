@@ -1,6 +1,7 @@
 #include "Controllers/SL_PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/Widget.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameModes/SL_MainMenuGameMode.h"
@@ -495,6 +496,33 @@ void ASL_PlayerController::SetupFrontendUI()
 			}
 		}
 	);
+}
+
+void ASL_PlayerController::SpawnPlayerCameraManager()
+{
+	// The menu blends between placed Cine Camera Actors. The Gameplay Cameras manager wraps those
+	// actors in a pose that sets both focal length and field of view, and blending that pose fails.
+	const UWorld* World = GetWorld();
+	bool bIsMainMenu = false;
+
+	if (World)
+	{
+		if (const AGameModeBase* GameMode = World->GetAuthGameMode())
+		{
+			bIsMainMenu = GameMode->IsA<ASL_MainMenuGameMode>();
+		}
+		else if (const AWorldSettings* WorldSettings = World->GetWorldSettings())
+		{
+			bIsMainMenu = WorldSettings->DefaultGameMode && WorldSettings->DefaultGameMode->IsChildOf(ASL_MainMenuGameMode::StaticClass());
+		}
+	}
+
+	if (bIsMainMenu)
+	{
+		PlayerCameraManagerClass = APlayerCameraManager::StaticClass();
+	}
+
+	Super::SpawnPlayerCameraManager();
 }
 
 void ASL_PlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)

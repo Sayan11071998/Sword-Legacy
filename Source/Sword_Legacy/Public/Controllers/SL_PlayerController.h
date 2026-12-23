@@ -36,6 +36,7 @@ public:
 	
 protected:
 	// ~ Begin APlayerController Interface
+	virtual void SpawnPlayerCameraManager() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnPossess(APawn* aPawn) override;
 	// ~ End APlayerController Interface
