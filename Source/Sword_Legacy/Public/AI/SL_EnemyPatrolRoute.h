@@ -16,15 +16,12 @@ class SWORD_LEGACY_API ASL_EnemyPatrolRoute : public AActor
 public:
 	ASL_EnemyPatrolRoute();
 
+	// Path
 	bool HasPatrolPath() const;
-	bool IsPlayerInsideRegion() const;
 	TArray<FVector> GetPatrolPoints() const;
 
-	UPROPERTY(EditAnywhere, Category = "Patrol")
-	bool bLoopPath = false;
-
-	UPROPERTY(EditAnywhere, Category = "Patrol", meta = (ClampMin = "0.0", Units = "s"))
-	float WaitAtPointSeconds = 1.f;
+	// Aggro
+	bool IsPlayerInsideRegion() const;
 
 protected:
 	// ~ Begin AActor Interface
@@ -34,6 +31,8 @@ protected:
 private:
 	// Aggro
 	void AlertPatrollingEnemies();
+
+	bool bRegionAlerted = false;
 
 	UFUNCTION()
 	void OnAggroRegionBeginOverlap(
@@ -45,11 +44,17 @@ private:
 		const FHitResult& SweepResult
 	);
 
-	bool bRegionAlerted = false;
+	// Path
+	UPROPERTY(EditAnywhere, Category = "Patrol")
+	bool bLoopPath = false;
+
+	UPROPERTY(EditAnywhere, Category = "Patrol", meta = (ClampMin = "0.0", Units = "s"))
+	float WaitAtPointSeconds = 1.f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Patrol")
 	TObjectPtr<USplineComponent> PatrolSpline;
 
+	// Aggro
 	UPROPERTY(VisibleAnywhere, Category = "Patrol")
 	TObjectPtr<UBoxComponent> AggroRegion;
 

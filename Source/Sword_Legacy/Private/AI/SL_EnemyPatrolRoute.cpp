@@ -43,6 +43,23 @@ bool ASL_EnemyPatrolRoute::HasPatrolPath() const
 	return PatrolSpline && PatrolSpline->GetNumberOfSplinePoints() >= 2;
 }
 
+TArray<FVector> ASL_EnemyPatrolRoute::GetPatrolPoints() const
+{
+	TArray<FVector> PatrolPoints;
+
+	if (!PatrolSpline) return PatrolPoints;
+
+	const int32 PointCount = PatrolSpline->GetNumberOfSplinePoints();
+	PatrolPoints.Reserve(PointCount);
+
+	for (int32 PointIndex = 0; PointIndex < PointCount; ++PointIndex)
+	{
+		PatrolPoints.Add(PatrolSpline->GetLocationAtSplinePoint(PointIndex, ESplineCoordinateSpace::World));
+	}
+
+	return PatrolPoints;
+}
+
 bool ASL_EnemyPatrolRoute::IsPlayerInsideRegion() const
 {
 	if (!AggroRegion) return false;
@@ -61,23 +78,6 @@ bool ASL_EnemyPatrolRoute::IsPlayerInsideRegion() const
 	}
 
 	return false;
-}
-
-TArray<FVector> ASL_EnemyPatrolRoute::GetPatrolPoints() const
-{
-	TArray<FVector> PatrolPoints;
-
-	if (!PatrolSpline) return PatrolPoints;
-
-	const int32 PointCount = PatrolSpline->GetNumberOfSplinePoints();
-	PatrolPoints.Reserve(PointCount);
-
-	for (int32 PointIndex = 0; PointIndex < PointCount; ++PointIndex)
-	{
-		PatrolPoints.Add(PatrolSpline->GetLocationAtSplinePoint(PointIndex, ESplineCoordinateSpace::World));
-	}
-
-	return PatrolPoints;
 }
 
 void ASL_EnemyPatrolRoute::OnAggroRegionBeginOverlap(
