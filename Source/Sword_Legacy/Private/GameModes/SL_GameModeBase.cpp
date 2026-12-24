@@ -168,7 +168,7 @@ int32 ASL_GameModeBase::GetEnemyRosterSize() const
 	return PlacedEnemyCount + SummonedEnemyCount;
 }
 
-void ASL_GameModeBase::RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy)
+void ASL_GameModeBase::RegisterSummonedEnemy(TObjectPtr<ASL_EnemyCharacter> Enemy)
 {
 	if (!Enemy || bHasHandledLevelCleared || bHasHandledPlayerLost) return;
 	if (SummonedEnemies.Contains(Enemy)) return;
@@ -179,7 +179,7 @@ void ASL_GameModeBase::RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy)
 	UE_LOG(LogTemp, Display, TEXT("Summoned enemy joined the level roster. %d remaining."), GetEnemyRosterSize() - DefeatedEnemyCount);
 }
 
-void ASL_GameModeBase::NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy)
+void ASL_GameModeBase::NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Enemy)
 {
 	if (!Enemy || bHasHandledLevelCleared || bHasHandledPlayerLost) return;
 	if (DefeatedEnemies.Contains(Enemy)) return;
@@ -288,7 +288,7 @@ void ASL_GameModeBase::HandleLevelCleared()
 	}
 }
 
-ASL_LevelPortal* ASL_GameModeBase::FindLevelPortal() const
+TObjectPtr<ASL_LevelPortal> ASL_GameModeBase::FindLevelPortal() const
 {
 	UWorld* World = GetWorld();
 

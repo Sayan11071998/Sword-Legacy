@@ -9,7 +9,6 @@
 class ASL_EnemyCharacter;
 class ASL_LevelPortal;
 
-/** Gameplay game mode: player gets game-only input with the cursor hidden. */
 UCLASS()
 class SWORD_LEGACY_API ASL_GameModeBase : public AGameModeBase
 {
@@ -23,8 +22,8 @@ public:
 	void StopAllEnemyCombat();
 
 	// Enemy Roster
-	void RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy);
-	void NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy);
+	void RegisterSummonedEnemy(TObjectPtr<ASL_EnemyCharacter> Enemy);
+	void NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Enemy);
 
 protected:
 	// ~ Begin AActor Interface
@@ -55,7 +54,7 @@ private:
 	
 	void HandleLevelCleared();
 
-	ASL_LevelPortal* FindLevelPortal() const;
+	TObjectPtr<ASL_LevelPortal> FindLevelPortal() const;
 
 	void LockClearedLevel();
 
