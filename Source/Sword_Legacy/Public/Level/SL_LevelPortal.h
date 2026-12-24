@@ -35,6 +35,9 @@ private:
 	// Travel
 	void TravelToNextLevel();
 
+	bool bPortalOpen = false;
+	bool bTravelStarted = false;
+
 	UFUNCTION()
 	void OnPortalOverlap(
 		UPrimitiveComponent* OverlappedComponent,
@@ -44,9 +47,6 @@ private:
 		bool bFromSweep,
 		const FHitResult& SweepResult
 	);
-
-	bool bPortalOpen = false;
-	bool bTravelStarted = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "Portal")
 	TObjectPtr<USceneComponent> PortalRoot;
@@ -60,6 +60,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Portal")
 	TObjectPtr<UPointLightComponent> PortalLight;
 
+	// Light
 	UPROPERTY(EditAnywhere, Category = "Portal", meta = (ClampMin = "0.0"))
 	float SealedLightIntensity = 400.f;
 
