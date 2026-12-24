@@ -169,6 +169,15 @@ UAnimMontage* USL_GA_Player_Evade::GetFallbackEvadeMontage() const
 	return nullptr;
 }
 
+void USL_GA_Player_Evade::OnMontageCompleted()
+{
+	if (bEvadeFinished) return;
+
+	bEvadeFinished = true;
+
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
 void USL_GA_Player_Evade::StartEvadeMovement(UAnimMontage* EvadeMontage)
 {
 	if (!EvadeMontage || EvadeDistance <= 0.f) return;
@@ -270,15 +279,6 @@ void USL_GA_Player_Evade::SpawnEvadeSilhouette()
 		SilhouetteMaterial,
 		SilhouetteDuration
 	);
-}
-
-void USL_GA_Player_Evade::OnMontageCompleted()
-{
-	if (bEvadeFinished) return;
-
-	bEvadeFinished = true;
-
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 }
 
 void USL_GA_Player_Evade::ListenForPerfectEvade()
