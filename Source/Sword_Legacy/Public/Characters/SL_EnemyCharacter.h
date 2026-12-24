@@ -50,10 +50,10 @@ public:
 	void BeginVisibleWindow(float Duration = 4.5f);
 
 	// Defense
-	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
-	bool RespondToIncomingAttack(const AActor* Attacker);
+	bool WantsToBlockIncomingAttack(TObjectPtr<const AActor> Attacker) const;
+	bool RespondToIncomingAttack(TObjectPtr<const AActor> Attacker);
 	void MarkTookDamage();
-	void ForceParryRebound(AActor* InstigatorActor);
+	void ForceParryRebound(TObjectPtr<AActor> InstigatorActor);
 	
 protected:
 	// ~ Begin APawn Interface
@@ -192,7 +192,7 @@ private:
 	void HandleEntryRestoreFinished();
 	
 public:
-	FORCEINLINE ASL_EnemyPatrolRoute* GetPatrolRoute() const { return PatrolRoute; }
+	FORCEINLINE TObjectPtr<ASL_EnemyPatrolRoute> GetPatrolRoute() const { return PatrolRoute; }
 	FORCEINLINE bool IsVanished() const { return bIsVanished; }
 	FORCEINLINE TObjectPtr<USL_EnemyCombatComponent> GetEnemyCombatComponent() const { return EnemyCombatComponent; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetLeftHandCollisionBox() const { return LeftHandCollisionBox; }

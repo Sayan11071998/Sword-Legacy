@@ -104,11 +104,11 @@ protected:
 private:
 	// Montage
 	FVector GetEvadeDirection();
-	UAnimMontage* SelectEvadeMontage();
-	UAnimMontage* GetFallbackEvadeMontage() const;
+	TObjectPtr<UAnimMontage> SelectEvadeMontage();
+	TObjectPtr<UAnimMontage> GetFallbackEvadeMontage() const;
 
 	// Movement
-	void StartEvadeMovement(UAnimMontage* EvadeMontage);
+	void StartEvadeMovement(TObjectPtr<UAnimMontage> EvadeMontage);
 	void IgnoreAnimationRootMotion();
 	void RestoreAnimationRootMotion();
 

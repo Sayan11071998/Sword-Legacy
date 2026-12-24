@@ -6,6 +6,7 @@
 #include "Interfaces/SL_LoadingScreenInterface.h"
 #include "SL_PlayerController.generated.h"
 
+class USL_Widget_Activatable_Base;
 class USL_Widget_PrimaryLayout;
 
 UCLASS()
@@ -23,8 +24,8 @@ public:
 	// Lose And Ending
 	void ShowGameLoseScreen();
 	void ShowGameEnding();
-	void ShowEndingCredits(class USL_Widget_Activatable_Base* ThankYouScreen);
-	void ShowEndingPressAnyKey(class USL_Widget_Activatable_Base* CreditScreen);
+	void ShowEndingCredits(TObjectPtr<USL_Widget_Activatable_Base> ThankYouScreen);
+	void ShowEndingPressAnyKey(TObjectPtr<USL_Widget_Activatable_Base> CreditScreen);
 	
 	// Pause
 	void ToggleGamePause();

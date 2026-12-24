@@ -516,7 +516,7 @@ void ASL_EnemyCharacter::EndVisibleWindow()
 	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
 }
 
-bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) const
+bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(TObjectPtr<const AActor> Attacker) const
 {
 	if (!Attacker || BlockChance <= 0.f) return false;
 
@@ -527,7 +527,7 @@ bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) cons
 	return FMath::FRand() <= BlockChance;
 }
 
-bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
+bool ASL_EnemyCharacter::RespondToIncomingAttack(TObjectPtr<const AActor> Attacker)
 {
 	if (!WantsToBlockIncomingAttack(Attacker)) return false;
 
@@ -583,7 +583,7 @@ void ASL_EnemyCharacter::MarkTookDamage()
 	NextDamageMarkTime = World->GetTimeSeconds() + DamageMarkWindowSeconds;
 }
 
-void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
+void ASL_EnemyCharacter::ForceParryRebound(TObjectPtr<AActor> InstigatorActor)
 {
 	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
 

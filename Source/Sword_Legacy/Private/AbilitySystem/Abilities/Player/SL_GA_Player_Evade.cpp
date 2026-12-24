@@ -107,7 +107,7 @@ FVector USL_GA_Player_Evade::GetEvadeDirection()
 	return LastInput.GetSafeNormal2D();
 }
 
-UAnimMontage* USL_GA_Player_Evade::SelectEvadeMontage()
+TObjectPtr<UAnimMontage> USL_GA_Player_Evade::SelectEvadeMontage()
 {
 	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
 
@@ -155,10 +155,11 @@ UAnimMontage* USL_GA_Player_Evade::SelectEvadeMontage()
 		SelectedMontage = EvadeForwardLeftMontage;
 	}
 
-	return SelectedMontage ? SelectedMontage : GetFallbackEvadeMontage();
+	UAnimMontage* FallbackMontage = GetFallbackEvadeMontage();
+	return SelectedMontage ? SelectedMontage : FallbackMontage;
 }
 
-UAnimMontage* USL_GA_Player_Evade::GetFallbackEvadeMontage() const
+TObjectPtr<UAnimMontage> USL_GA_Player_Evade::GetFallbackEvadeMontage() const
 {
 	if (FallbackEvadeMontage) return FallbackEvadeMontage;
 
@@ -178,7 +179,7 @@ void USL_GA_Player_Evade::OnMontageCompleted()
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 }
 
-void USL_GA_Player_Evade::StartEvadeMovement(UAnimMontage* EvadeMontage)
+void USL_GA_Player_Evade::StartEvadeMovement(TObjectPtr<UAnimMontage> EvadeMontage)
 {
 	if (!EvadeMontage || EvadeDistance <= 0.f) return;
 

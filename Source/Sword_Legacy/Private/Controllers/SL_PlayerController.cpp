@@ -240,7 +240,7 @@ void ASL_PlayerController::ShowGameEnding()
 	);
 }
 
-void ASL_PlayerController::ShowEndingCredits(USL_Widget_Activatable_Base* ThankYouScreen)
+void ASL_PlayerController::ShowEndingCredits(TObjectPtr<USL_Widget_Activatable_Base> ThankYouScreen)
 {
 	USL_UISubsystem* UISubsystem = USL_UISubsystem::Get(this);
 	if (!UISubsystem || !UISubsystem->HasPrimaryLayout()) return;
@@ -302,7 +302,7 @@ void ASL_PlayerController::ShowEndingCredits(USL_Widget_Activatable_Base* ThankY
 	);
 }
 
-void ASL_PlayerController::ShowEndingPressAnyKey(USL_Widget_Activatable_Base* CreditScreen)
+void ASL_PlayerController::ShowEndingPressAnyKey(TObjectPtr<USL_Widget_Activatable_Base> CreditScreen)
 {
 	USL_UISubsystem* UISubsystem = USL_UISubsystem::Get(this);
 	if (!UISubsystem || !UISubsystem->HasPrimaryLayout()) return;
