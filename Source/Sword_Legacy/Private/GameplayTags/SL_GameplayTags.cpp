@@ -113,6 +113,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Heal, "Enemy.Ability.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_PhaseIntro, "Enemy.Ability.PhaseIntro");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_ParryRebound, "Enemy.Ability.ParryRebound");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Ability_Patrol, "Enemy.Ability.Patrol");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Weapon, "Enemy.Weapon");
 	
@@ -130,6 +131,7 @@ namespace SL_GameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Dodging, "Enemy.Status.Dodging");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_TookDamage, "Enemy.Status.TookDamage");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Vanished, "Enemy.Status.Vanished");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Patrolling, "Enemy.Status.Patrolling");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_Dodge, "Enemy.Cooldown.Dodge");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_DashAttack, "Enemy.Cooldown.DashAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Cooldown_VanishAttack, "Enemy.Cooldown.VanishAttack");
