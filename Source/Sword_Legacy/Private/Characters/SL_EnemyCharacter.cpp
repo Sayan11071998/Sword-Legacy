@@ -237,7 +237,7 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 					{
 						if (UNiagaraSystem* LoadedSystem = InSoftNiagaraSystem.Get())
 						{
-						UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAttached(
+							UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAttached(
 								LoadedSystem,
 								StrongThis->GetMesh(),
 								NAME_None,
@@ -250,9 +250,11 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 						if (StrongThis->GetMesh())
 						{
 							UMaterialInstanceDynamic* DynamicMaterial = StrongThis->GetMesh()->CreateDynamicMaterialInstance(0);
+
 							if (DynamicMaterial && NiagaraComp)
 							{
 								FLinearColor EdgeColor;
+
 								if (DynamicMaterial->GetVectorParameterValue(StrongThis->DissolveEdgeColorName, EdgeColor))
 								{
 									NiagaraComp->SetVariableLinearColor(StrongThis->DissolveNiagaraParticleColorName, EdgeColor);
@@ -269,6 +271,7 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 	if (DissolveCurve)
 	{
 		const float PlayRate = 1.0f / FMath::Max(TotalDissolveTime, 0.1f);
+
 		DissolveTimeline.SetPlayRate(PlayRate);
 		DissolveTimeline.PlayFromStart();
         
@@ -294,6 +297,7 @@ void ASL_EnemyCharacter::InitEnemyStartupData()
 		{
 			AIController->NotifyStartupAbilitiesReady();
 		}
+
 		return;
 	}
 
@@ -381,6 +385,7 @@ void ASL_EnemyCharacter::HandleDissolveFinished()
 	}
 	
 	bool bAbilityActivated = false;
+
 	if (CharacterAbilitySystemComponent)
 	{
 		bAbilityActivated = CharacterAbilitySystemComponent->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_SpawnStone);

@@ -40,6 +40,20 @@ public:
 	virtual TObjectPtr<USL_PawnUIComponent> GetPawnUIComponent() const override;
 	virtual TObjectPtr<USL_EnemyUIComponent> GetEnemyUIComponent() const override;
 	// ~ End ISL_PawnUIInterface Interface
+
+	// Dissolve
+	float GetSpawnedWeaponDissolveAmount() const;
+	void ApplyDissolveAmount(float Amount);
+
+	// Vanish
+	void SetVanished(bool bInVanished);
+	void BeginVisibleWindow(float Duration = 4.5f);
+
+	// Defense
+	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
+	bool RespondToIncomingAttack(const AActor* Attacker);
+	void MarkTookDamage();
+	void ForceParryRebound(AActor* InstigatorActor);
 	
 protected:
 	// ~ Begin APawn Interface
@@ -79,6 +93,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
 	FName RightHandCollisionBoxAttachBoneName;
 
+	// Defense
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float BlockChance = 0.5f;
 
@@ -137,12 +152,32 @@ protected:
 private:
 	// Startup
 	void InitEnemyStartupData();
+
+	// Parry Rebound
+	void ReleaseParryReboundLock();
+
+	// Vanish
+	void EndVisibleWindow();
 	
+	// Startup
 	TSharedPtr<struct FStreamableHandle> StartupDataStreamableHandle;
-	
+
+	// Dissolve
 	FTimeline DissolveTimeline;
 	FTimeline EntryRestoreTimeline;
-    
+	float CurrentEntryDissolveAmount = 1.f;
+	bool bEntryRestoreFinished = false;
+
+	// Parry Rebound
+	FTimerHandle ParryReboundLockTimer;
+	float NextDamageMarkTime = 0.f;
+
+	// Vanish
+	bool bIsVanished = false;
+	bool bHasSavedCapsuleCollision = false;
+	ECollisionEnabled::Type SavedCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
+	FTimerHandle VisibleWindowTimer;
+
 	// Dissolve
 	UFUNCTION()
 	void HandleDissolveUpdate(float Value);
@@ -155,44 +190,8 @@ private:
 
 	UFUNCTION()
 	void HandleEntryRestoreFinished();
-
-	float CurrentEntryDissolveAmount = 1.f;
-	bool bEntryRestoreFinished = false;
-
-	// Parry Rebound
-	void ReleaseParryReboundLock();
-
-	FTimerHandle ParryReboundLockTimer;
-
-	float NextDamageMarkTime = 0.f;
-
-	// Vanish
-	void EndVisibleWindow();
-
-	bool bIsVanished = false;
-	bool bHasSavedCapsuleCollision = false;
-	ECollisionEnabled::Type SavedCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
-	FTimerHandle VisibleWindowTimer;
 	
 public:
-	// Dissolve
-	float GetSpawnedWeaponDissolveAmount() const;
-
-	void ApplyDissolveAmount(float Amount);
-
-	void SetVanished(bool bInVanished);
-
-	void BeginVisibleWindow(float Duration = 4.5f);
-
-	// Defense
-	bool WantsToBlockIncomingAttack(const AActor* Attacker) const;
-
-	bool RespondToIncomingAttack(const AActor* Attacker);
-
-	void MarkTookDamage();
-
-	void ForceParryRebound(AActor* InstigatorActor);
-
 	FORCEINLINE ASL_EnemyPatrolRoute* GetPatrolRoute() const { return PatrolRoute; }
 	FORCEINLINE bool IsVanished() const { return bIsVanished; }
 	FORCEINLINE TObjectPtr<USL_EnemyCombatComponent> GetEnemyCombatComponent() const { return EnemyCombatComponent; }
