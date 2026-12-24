@@ -18,7 +18,7 @@ void ASL_MainMenuGameMode::HandleStartingNewPlayer_Implementation(APlayerControl
 	if (!NewPlayer) return;
 
 	TArray<AActor*> FoundCameras;
-	UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(), FName("Default"), FoundCameras);
+	UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(), DefaultCameraActorTag, FoundCameras);
 
 	if (!FoundCameras.IsEmpty() && IsValid(FoundCameras[0]))
 	{

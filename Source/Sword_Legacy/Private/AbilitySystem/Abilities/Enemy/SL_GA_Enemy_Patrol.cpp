@@ -106,7 +106,7 @@ void USL_GA_Enemy_Patrol::OnPatrolMoveCompleted(FAIRequestID RequestID, EPathFol
 
 		if (UWorld* World = GetWorld())
 		{
-			World->GetTimerManager().SetTimer(PointWaitTimer, this, &USL_GA_Enemy_Patrol::MoveToCurrentPoint, 0.6f, false);
+			World->GetTimerManager().SetTimer(PointWaitTimer, this, &USL_GA_Enemy_Patrol::MoveToCurrentPoint, RetryMoveDelaySeconds, false);
 		}
 
 		return;

@@ -16,16 +16,11 @@
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
-static constexpr float EvadePlayRate = 1.2f;
-static constexpr float PerfectEvadeMeleeRange = 260.f;
-static constexpr float PerfectEvadeProjectileRadius = 220.f;
-static constexpr float PerfectEvadeSlowMotionScale = 0.4f;
-static constexpr float PerfectEvadeSlowMotionTime = 0.16f;
-static constexpr float EvadePlayerTimeScale = 1.f;
-
 USL_GA_Player_Evade::USL_GA_Player_Evade()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+
+	SilhouetteClass = ASL_EvadeSilhouette::StaticClass();
 
 	AbilityTags.AddTag(SL_GameplayTags::Player_Ability_Evade);
 	ActivationOwnedTags.AddTag(SL_GameplayTags::Player_Status_Evading);
@@ -260,8 +255,10 @@ void USL_GA_Player_Evade::SpawnEvadeSilhouette()
 	SpawnParams.Owner = PlayerChar;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+	if (!SilhouetteClass) return;
+
 	ASL_EvadeSilhouette* Silhouette = World->SpawnActor<ASL_EvadeSilhouette>(
-		ASL_EvadeSilhouette::StaticClass(),
+		SilhouetteClass,
 		PlayerChar->GetActorTransform(),
 		SpawnParams
 	);
@@ -371,7 +368,7 @@ bool USL_GA_Player_Evade::HasIncomingProjectile()
 		const FVector ToPlayer = (PlayerLocation - Projectile->GetActorLocation()).GetSafeNormal();
 		const FVector FlightDirection = Projectile->GetVelocity().GetSafeNormal();
 
-		if (FVector::DotProduct(FlightDirection, ToPlayer) > 0.2f)
+		if (FVector::DotProduct(FlightDirection, ToPlayer) > PerfectEvadeProjectileFacingDot)
 		{
 			return true;
 		}
@@ -403,7 +400,7 @@ void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
 	if (!World || !AvatarActor) return;
 
 	UGameplayStatics::SetGlobalTimeDilation(World, PerfectEvadeSlowMotionScale);
-	AvatarActor->CustomTimeDilation = EvadePlayerTimeScale / PerfectEvadeSlowMotionScale;
+	AvatarActor->CustomTimeDilation = PerfectEvadePlayerTimeScale / PerfectEvadeSlowMotionScale;
 	bPerfectEvadeSlowMotionActive = true;
 
 	TWeakObjectPtr<USL_GA_Player_Evade> WeakThis(this);

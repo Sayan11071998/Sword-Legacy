@@ -25,9 +25,9 @@ ASL_AIController::ASL_AIController(const FObjectInitializer& ObjectInitializer)
 	AISenseConfig_Sight->DetectionByAffiliation.bDetectEnemies = true;
 	AISenseConfig_Sight->DetectionByAffiliation.bDetectFriendlies = false;
 	AISenseConfig_Sight->DetectionByAffiliation.bDetectNeutrals = false;
-	AISenseConfig_Sight->SightRadius = 5000.f;
-	AISenseConfig_Sight->LoseSightRadius = 0.f;
-	AISenseConfig_Sight->PeripheralVisionAngleDegrees = 360.f;
+	AISenseConfig_Sight->SightRadius = SightRadius;
+	AISenseConfig_Sight->LoseSightRadius = LoseSightRadius;
+	AISenseConfig_Sight->PeripheralVisionAngleDegrees = PeripheralVisionAngleDegrees;
 	
 	EnemyPerceptionComponent = CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("EnemyPerceptionComponent"));
 	EnemyPerceptionComponent->ConfigureSense(*AISenseConfig_Sight);
@@ -40,6 +40,14 @@ ASL_AIController::ASL_AIController(const FObjectInitializer& ObjectInitializer)
 void ASL_AIController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (AISenseConfig_Sight && EnemyPerceptionComponent)
+	{
+		AISenseConfig_Sight->SightRadius = SightRadius;
+		AISenseConfig_Sight->LoseSightRadius = LoseSightRadius;
+		AISenseConfig_Sight->PeripheralVisionAngleDegrees = PeripheralVisionAngleDegrees;
+		EnemyPerceptionComponent->ConfigureSense(*AISenseConfig_Sight);
+	}
 	
 	if (UCrowdFollowingComponent* CrowdComp = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent()))
 	{
@@ -109,7 +117,7 @@ void ASL_AIController::OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimu
 	{
 		if (Stimulus.WasSuccessfullySensed() && Actor)
 		{
-			BlackboardComponent->SetValueAsObject(FName("TargetActor"), Actor);
+			BlackboardComponent->SetValueAsObject(TargetActorBlackboardKey, Actor);
 		}
 	}
 }
@@ -252,7 +260,7 @@ void ASL_AIController::StartCombatLogic()
 		if (UBlackboardComponent* BlackboardComp = GetBlackboardComponent())
 		{
 			const float DefaultMaxWalkSpeed = PossessedCharacter->GetCharacterMovement()->MaxWalkSpeed;
-			BlackboardComp->SetValueAsFloat(FName("DefaultMaxWalkSpeed"), DefaultMaxWalkSpeed);
+			BlackboardComp->SetValueAsFloat(DefaultMaxWalkSpeedBlackboardKey, DefaultMaxWalkSpeed);
 		}
 	}
 }
@@ -266,7 +274,7 @@ void ASL_AIController::SetCombatTargetToPlayer()
 
 	if (APawn* PlayerPawn = World->GetFirstPlayerController() ? World->GetFirstPlayerController()->GetPawn() : nullptr)
 	{
-		BlackboardComp->SetValueAsObject(FName("TargetActor"), PlayerPawn);
+		BlackboardComp->SetValueAsObject(TargetActorBlackboardKey, PlayerPawn);
 	}
 }
 

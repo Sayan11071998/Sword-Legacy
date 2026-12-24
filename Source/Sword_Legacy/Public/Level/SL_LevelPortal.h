@@ -60,6 +60,12 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Portal")
 	TObjectPtr<UPointLightComponent> PortalLight;
 
+	UPROPERTY(EditAnywhere, Category = "Portal", meta = (ClampMin = "0.0"))
+	float SealedLightIntensity = 400.f;
+
+	UPROPERTY(EditAnywhere, Category = "Portal", meta = (ClampMin = "0.0"))
+	float OpenLightIntensity = 1800.f;
+
 public:
 	FORCEINLINE bool IsPortalOpen() const { return bPortalOpen; }
 };

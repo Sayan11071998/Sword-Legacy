@@ -575,7 +575,7 @@ void ASL_EnemyCharacter::MarkTookDamage()
 
 	// One mark per hit window, so a combo does not pull them out of the fight on every blow.
 	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_TookDamage);
-	NextDamageMarkTime = World->GetTimeSeconds() + 2.5f;
+	NextDamageMarkTime = World->GetTimeSeconds() + DamageMarkWindowSeconds;
 }
 
 void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)

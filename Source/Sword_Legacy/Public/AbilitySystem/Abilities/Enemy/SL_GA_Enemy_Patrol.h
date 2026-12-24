@@ -58,4 +58,7 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Patrol", meta = (ClampMin = "0.0"))
 	float AcceptanceRadius = 80.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Patrol", meta = (ClampMin = "0.0", Units = "s"))
+	float RetryMoveDelaySeconds = 0.6f;
 };

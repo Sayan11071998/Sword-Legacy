@@ -40,6 +40,21 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "AI")
 	TObjectPtr<UBehaviorTree> BehaviorTreeToRun;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0"))
+	float SightRadius = 5000.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0"))
+	float LoseSightRadius = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0", ClampMax = "360.0"))
+	float PeripheralVisionAngleDegrees = 360.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Blackboard")
+	FName TargetActorBlackboardKey = FName(TEXT("TargetActor"));
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Blackboard")
+	FName DefaultMaxWalkSpeedBlackboardKey = FName(TEXT("DefaultMaxWalkSpeed"));
 	
 	UFUNCTION()
 	virtual void OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);

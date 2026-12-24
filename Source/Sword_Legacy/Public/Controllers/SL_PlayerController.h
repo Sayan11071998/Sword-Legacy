@@ -50,6 +50,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<USL_Widget_PrimaryLayout> PrimaryLayoutWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera")
+	FName DefaultCameraActorTag = FName(TEXT("Default"));
 	
 private:
 	// UI Setup

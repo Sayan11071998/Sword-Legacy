@@ -84,6 +84,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0"))
 	float DefenseDistance = 250.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0", Units = "s"))
+	float DamageMarkWindowSeconds = 2.5f;
 	
 	// Patrol
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Patrol")

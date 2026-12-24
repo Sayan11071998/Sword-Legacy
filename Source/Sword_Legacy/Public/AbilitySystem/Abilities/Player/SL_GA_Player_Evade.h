@@ -5,6 +5,7 @@
 #include "SL_GA_Player_Evade.generated.h"
 
 struct FGameplayEventData;
+class ASL_EvadeSilhouette;
 class UAnimMontage;
 class UMaterialInterface;
 
@@ -67,7 +68,32 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.0"))
 	float EvadeDistance = 300.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Evade", meta = (ClampMin = "0.1"))
+	float EvadePlayRate = 1.2f;
+
+	// Perfect Evade
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float PerfectEvadeMeleeRange = 260.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0"))
+	float PerfectEvadeProjectileRadius = 220.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float PerfectEvadeProjectileFacingDot = 0.2f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01", ClampMax = "1.0"))
+	float PerfectEvadeSlowMotionScale = 0.4f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.0", Units = "s"))
+	float PerfectEvadeSlowMotionTime = 0.16f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Perfect Evade", meta = (ClampMin = "0.01"))
+	float PerfectEvadePlayerTimeScale = 1.f;
+
 	// Silhouette
+	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette")
+	TSubclassOf<ASL_EvadeSilhouette> SilhouetteClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Evade|Silhouette")
 	TObjectPtr<UMaterialInterface> SilhouetteMaterial;
 
