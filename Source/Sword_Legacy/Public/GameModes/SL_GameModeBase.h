@@ -7,6 +7,7 @@
 #include "SL_GameModeBase.generated.h"
 
 class ASL_EnemyCharacter;
+class ASL_LevelPortal;
 
 /** Gameplay game mode: player gets game-only input with the cursor hidden. */
 UCLASS()
@@ -54,6 +55,8 @@ private:
 	
 	void HandleLevelCleared();
 
+	ASL_LevelPortal* FindLevelPortal() const;
+
 	void LockClearedLevel();
 
 	void StartLevelTransitionFade();
@@ -76,6 +79,7 @@ private:
 	bool bEnemyRosterReady = false;
 	bool bHasHandledPlayerLost = false;
 	bool bHasHandledLevelCleared = false;
+	bool bLevelPortalOpened = false;
 	bool bHasBegunGameplay = false;
 	bool bAwaitingGameEnding = false;
 
