@@ -1,4 +1,8 @@
 #include "Controllers/SL_AIController.h"
+#include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_Patrol.h"
+#include "AbilitySystem/SL_AbilitySystemComponent.h"
+#include "AI/SL_EnemyPatrolRoute.h"
+#include "Characters/SL_EnemyCharacter.h"
 #include "Navigation/CrowdFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
@@ -129,13 +133,91 @@ void ASL_AIController::TryStartCombatLogic()
 		return;
 	}
 
-	StartCombatLogic();
+	StartEncounterLogic();
 }
 
 void ASL_AIController::OnGameplayReady()
 {
 	UnbindLoadingScreen();
+
+	if (bCombatRequested)
+	{
+		EnterCombat();
+		return;
+	}
+
+	StartEncounterLogic();
+}
+
+void ASL_AIController::StartEncounterLogic()
+{
+	if (bCombatLogicStarted || bPatrolLogicStarted) return;
+
+	const ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetPawn());
+	const ASL_EnemyPatrolRoute* PatrolRoute = EnemyCharacter ? EnemyCharacter->GetPatrolRoute() : nullptr;
+
+	// A route keeps the enemy on patrol until the player enters that route's region.
+	if (PatrolRoute && PatrolRoute->HasPatrolPath() && !PatrolRoute->IsPlayerInsideRegion())
+	{
+		StartPatrolLogic();
+		return;
+	}
+
 	StartCombatLogic();
+
+	if (PatrolRoute)
+	{
+		SetCombatTargetToPlayer();
+	}
+}
+
+void ASL_AIController::StartPatrolLogic()
+{
+	if (bCombatLogicStarted || bPatrolLogicStarted) return;
+
+	ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetPawn());
+	USL_AbilitySystemComponent* AbilitySystem = EnemyCharacter ? EnemyCharacter->GetCharacterAbilitySystemComponent() : nullptr;
+	
+	if (!AbilitySystem)
+	{
+		StartCombatLogic();
+		return;
+	}
+
+	if (!AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
+	{
+		AbilitySystem->GiveAbility(FGameplayAbilitySpec(USL_GA_Enemy_Patrol::StaticClass()));
+	}
+
+	if (!AbilitySystem->TryActivateAbilityByClass(USL_GA_Enemy_Patrol::StaticClass()))
+	{
+		StartCombatLogic();
+		return;
+	}
+
+	SetEnemyPerceptionEnabled(false);
+	bPatrolLogicStarted = true;
+}
+
+void ASL_AIController::EnterCombat()
+{
+	if (bCombatLogicStarted) return;
+
+	bCombatRequested = true;
+
+	if (bWaitingForLoadingScreen) return;
+
+	if (UAbilitySystemComponent* AbilitySystem = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn()))
+	{
+		if (const FGameplayAbilitySpec* PatrolSpec = AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
+		{
+			AbilitySystem->CancelAbilityHandle(PatrolSpec->Handle);
+		}
+	}
+
+	bPatrolLogicStarted = false;
+	StartCombatLogic();
+	SetCombatTargetToPlayer();
 }
 
 void ASL_AIController::StartCombatLogic()
@@ -160,9 +242,32 @@ void ASL_AIController::StartCombatLogic()
 	}
 }
 
+void ASL_AIController::SetCombatTargetToPlayer()
+{
+	UWorld* World = GetWorld();
+	UBlackboardComponent* BlackboardComp = GetBlackboardComponent();
+
+	if (!World || !BlackboardComp) return;
+
+	if (APawn* PlayerPawn = World->GetFirstPlayerController() ? World->GetFirstPlayerController()->GetPawn() : nullptr)
+	{
+		BlackboardComp->SetValueAsObject(FName("TargetActor"), PlayerPawn);
+	}
+}
+
 void ASL_AIController::StopCombat()
 {
 	// Player death. Stop the tree, the swing already playing, and any new target.
+	if (UAbilitySystemComponent* AbilitySystem = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn()))
+	{
+		if (const FGameplayAbilitySpec* PatrolSpec = AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
+		{
+			AbilitySystem->CancelAbilityHandle(PatrolSpec->Handle);
+		}
+	}
+
+	bPatrolLogicStarted = false;
+
 	if (UBrainComponent* Brain = GetBrainComponent())
 	{
 		Brain->StopLogic(TEXT("PlayerDeath"));

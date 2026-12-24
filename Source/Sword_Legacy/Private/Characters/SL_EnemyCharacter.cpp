@@ -20,6 +20,7 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_DeathBase.h"
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_ParryRebound.h"
 #include "AIController.h"
+#include "Controllers/SL_AIController.h"
 #include "Animation/AnimInstance.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameplayTags/SL_GameplayTags.h"
@@ -545,6 +546,11 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 
 void ASL_EnemyCharacter::MarkTookDamage()
 {
+	if (ASL_AIController* AIController = Cast<ASL_AIController>(GetController()))
+	{
+		AIController->EnterCombat();
+	}
+
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Shared_Status_Death)) return;
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return;
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Blocking)) return;

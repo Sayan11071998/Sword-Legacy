@@ -12,6 +12,7 @@ class UWidgetComponent;
 class USL_EnemyUIComponent;
 class USL_EnemyCombatComponent;
 class UAnimMontage;
+class ASL_EnemyPatrolRoute;
 
 UCLASS()
 class SWORD_LEGACY_API ASL_EnemyCharacter : public ASL_BaseCharacter, public ISL_EnemyDeathInterface
@@ -84,6 +85,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Defense", meta = (ClampMin = "0.0"))
 	float DefenseDistance = 250.f;
 	
+	// Patrol
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Patrol")
+	TObjectPtr<ASL_EnemyPatrolRoute> PatrolRoute;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	TObjectPtr<USL_EnemyUIComponent> EnemyUIComponent;
 	
@@ -185,6 +190,7 @@ public:
 
 	void ForceParryRebound(AActor* InstigatorActor);
 
+	FORCEINLINE ASL_EnemyPatrolRoute* GetPatrolRoute() const { return PatrolRoute; }
 	FORCEINLINE bool IsVanished() const { return bIsVanished; }
 	FORCEINLINE TObjectPtr<USL_EnemyCombatComponent> GetEnemyCombatComponent() const { return EnemyCombatComponent; }
 	FORCEINLINE TObjectPtr<UBoxComponent> GetLeftHandCollisionBox() const { return LeftHandCollisionBox; }

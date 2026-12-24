@@ -21,6 +21,7 @@ public:
 
 	// Combat
 	void StopCombat();
+	void EnterCombat();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -45,12 +46,17 @@ protected:
 private:
 	// Combat
 	void TryStartCombatLogic();
+	void StartEncounterLogic();
+	void StartPatrolLogic();
 	void StartCombatLogic();
 	void OnGameplayReady();
 	void SetEnemyPerceptionEnabled(bool bEnabled);
+	void SetCombatTargetToPlayer();
 	void UnbindLoadingScreen();
 	
 	bool bCombatLogicStarted = false;
+	bool bPatrolLogicStarted = false;
+	bool bCombatRequested = false;
 	bool bWaitingForLoadingScreen = false;
 	UPROPERTY(EditDefaultsOnly, Category = "Detour Crowd Avoidance Config")
 	bool bEnableDetourCrowdAvoidance = true;
