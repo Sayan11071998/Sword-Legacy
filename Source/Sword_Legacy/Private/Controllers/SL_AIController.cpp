@@ -105,6 +105,7 @@ ETeamAttitude::Type ASL_AIController::GetTeamAttitudeTowards(const AActor& Other
 void ASL_AIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+
 	SetEnemyPerceptionEnabled(false);
 	TryStartCombatLogic();
 }
