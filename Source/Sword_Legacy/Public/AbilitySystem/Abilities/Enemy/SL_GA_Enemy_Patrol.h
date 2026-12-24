@@ -40,9 +40,6 @@ private:
 	void AdvancePatrolPoint();
 	void FinishPointWait();
 
-	UFUNCTION()
-	void OnPatrolMoveCompleted(FAIRequestID RequestID, EPathFollowingResult::Type Result);
-
 	int32 PatrolPointIndex = 0;
 	int32 PatrolDirection = 1;
 	float SavedWalkSpeed = 0.f;
@@ -53,6 +50,10 @@ private:
 	TWeakObjectPtr<ASL_EnemyPatrolRoute> PatrolRoute;
 	TWeakObjectPtr<AAIController> PatrolController;
 
+	UFUNCTION()
+	void OnPatrolMoveCompleted(FAIRequestID RequestID, EPathFollowingResult::Type Result);
+
+	// Patrol
 	UPROPERTY(EditDefaultsOnly, Category = "Patrol", meta = (ClampMin = "0.0"))
 	float PatrolWalkSpeed = 160.f;
 
