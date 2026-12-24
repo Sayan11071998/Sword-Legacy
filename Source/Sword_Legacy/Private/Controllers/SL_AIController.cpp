@@ -1,8 +1,8 @@
 #include "Controllers/SL_AIController.h"
-#include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_Patrol.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "AI/SL_EnemyPatrolRoute.h"
 #include "Characters/SL_EnemyCharacter.h"
+#include "GameplayTags/SL_GameplayTags.h"
 #include "Navigation/CrowdFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
@@ -175,28 +175,44 @@ void ASL_AIController::StartPatrolLogic()
 {
 	if (bCombatLogicStarted || bPatrolLogicStarted) return;
 
-	ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetPawn());
-	USL_AbilitySystemComponent* AbilitySystem = EnemyCharacter ? EnemyCharacter->GetCharacterAbilitySystemComponent() : nullptr;
-	
-	if (!AbilitySystem)
+	// The patrol ability is granted by the Enemy DA, which finishes loading after possess.
+	if (!bStartupAbilitiesReady)
 	{
-		StartCombatLogic();
+		bWaitingForStartupAbilities = true;
 		return;
 	}
 
-	if (!AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
-	{
-		AbilitySystem->GiveAbility(FGameplayAbilitySpec(USL_GA_Enemy_Patrol::StaticClass()));
-	}
+	ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetPawn());
+	USL_AbilitySystemComponent* AbilitySystem = EnemyCharacter ? EnemyCharacter->GetCharacterAbilitySystemComponent() : nullptr;
+	
+	if (!AbilitySystem) return;
 
-	if (!AbilitySystem->TryActivateAbilityByClass(USL_GA_Enemy_Patrol::StaticClass()))
+	if (!AbilitySystem->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_Patrol))
 	{
-		StartCombatLogic();
 		return;
 	}
 
 	SetEnemyPerceptionEnabled(false);
 	bPatrolLogicStarted = true;
+}
+
+void ASL_AIController::NotifyStartupAbilitiesReady()
+{
+	bStartupAbilitiesReady = true;
+
+	if (!bWaitingForStartupAbilities) return;
+
+	bWaitingForStartupAbilities = false;
+
+	if (bWaitingForLoadingScreen) return;
+
+	if (bCombatRequested)
+	{
+		EnterCombat();
+		return;
+	}
+
+	StartEncounterLogic();
 }
 
 void ASL_AIController::EnterCombat()
@@ -209,10 +225,9 @@ void ASL_AIController::EnterCombat()
 
 	if (UAbilitySystemComponent* AbilitySystem = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn()))
 	{
-		if (const FGameplayAbilitySpec* PatrolSpec = AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
-		{
-			AbilitySystem->CancelAbilityHandle(PatrolSpec->Handle);
-		}
+		FGameplayTagContainer PatrolTags;
+		PatrolTags.AddTag(SL_GameplayTags::Enemy_Ability_Patrol);
+		AbilitySystem->CancelAbilities(&PatrolTags);
 	}
 
 	bPatrolLogicStarted = false;
@@ -260,10 +275,9 @@ void ASL_AIController::StopCombat()
 	// Player death. Stop the tree, the swing already playing, and any new target.
 	if (UAbilitySystemComponent* AbilitySystem = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn()))
 	{
-		if (const FGameplayAbilitySpec* PatrolSpec = AbilitySystem->FindAbilitySpecFromClass(USL_GA_Enemy_Patrol::StaticClass()))
-		{
-			AbilitySystem->CancelAbilityHandle(PatrolSpec->Handle);
-		}
+		FGameplayTagContainer PatrolTags;
+		PatrolTags.AddTag(SL_GameplayTags::Enemy_Ability_Patrol);
+		AbilitySystem->CancelAbilities(&PatrolTags);
 	}
 
 	bPatrolLogicStarted = false;
@@ -311,6 +325,7 @@ void ASL_AIController::UnbindLoadingScreen()
 {
 	UWorld* World = GetWorld();
 	UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+
 	if (USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr)
 	{
 		LoadingScreen->OnGameplayReady.RemoveAll(this);

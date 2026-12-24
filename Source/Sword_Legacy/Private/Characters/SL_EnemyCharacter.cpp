@@ -288,7 +288,14 @@ TObjectPtr<USL_EnemyUIComponent> ASL_EnemyCharacter::GetEnemyUIComponent() const
 
 void ASL_EnemyCharacter::InitEnemyStartupData()
 {
-	if (CharacterStartupData.IsNull()) return;
+	if (CharacterStartupData.IsNull())
+	{
+		if (ASL_AIController* AIController = Cast<ASL_AIController>(GetController()))
+		{
+			AIController->NotifyStartupAbilitiesReady();
+		}
+		return;
+	}
 
 	if (StartupDataStreamableHandle.IsValid())
 	{
@@ -310,6 +317,11 @@ void ASL_EnemyCharacter::InitEnemyStartupData()
 						StrongThis->CharacterAbilitySystemComponent,
 						USL_FunctionLibrary::GetCurrentGameDifficultyAbilityLevel()
 					);
+				}
+
+				if (ASL_AIController* AIController = Cast<ASL_AIController>(StrongThis->GetController()))
+				{
+					AIController->NotifyStartupAbilitiesReady();
 				}
 			}
 		)

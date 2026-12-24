@@ -8,8 +8,7 @@
 class AAIController;
 class ASL_EnemyPatrolRoute;
 
-// Walks the assigned patrol path until combat starts.
-UCLASS(meta = (DisplayName = "Enemy Patrol"))
+UCLASS()
 class SWORD_LEGACY_API USL_GA_Enemy_Patrol : public USL_EnemyGameplayAbility
 {
 	GENERATED_BODY()
