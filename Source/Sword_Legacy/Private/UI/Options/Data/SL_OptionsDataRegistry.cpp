@@ -793,9 +793,10 @@ static void AddDeviceKeyRemapRows(
 	TArray<USL_ListDataObject_KeyRemap*> Rows;
 	TSet<FString> AddedMappingGroups;
 
-	for (const TPair<FGameplayTag, UEnhancedPlayerMappableKeyProfile*>& ProfilePair : EIUserSettings->GetAllSavedKeyProfiles())
+	for (const TPair<FString, TObjectPtr<UEnhancedPlayerMappableKeyProfile>>& ProfilePair : EIUserSettings->GetAllAvailableKeyProfiles())
 	{
 		UEnhancedPlayerMappableKeyProfile* MappableKeyProfile = ProfilePair.Value;
+
 		if (!MappableKeyProfile) continue;
 
 		for (const TPair<FName, FKeyMappingRow>& MappingRowPair : MappableKeyProfile->GetPlayerMappingRows())

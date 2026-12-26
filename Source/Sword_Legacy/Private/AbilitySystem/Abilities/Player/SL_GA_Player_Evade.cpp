@@ -16,16 +16,11 @@
 #include "TimerManager.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
-static constexpr float EvadePlayRate = 1.2f;
-static constexpr float PerfectEvadeMeleeRange = 260.f;
-static constexpr float PerfectEvadeProjectileRadius = 220.f;
-static constexpr float PerfectEvadeSlowMotionScale = 0.4f;
-static constexpr float PerfectEvadeSlowMotionTime = 0.16f;
-static constexpr float EvadePlayerTimeScale = 1.f;
-
 USL_GA_Player_Evade::USL_GA_Player_Evade()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+
+	SilhouetteClass = ASL_EvadeSilhouette::StaticClass();
 
 	AbilityTags.AddTag(SL_GameplayTags::Player_Ability_Evade);
 	ActivationOwnedTags.AddTag(SL_GameplayTags::Player_Status_Evading);
@@ -112,7 +107,7 @@ FVector USL_GA_Player_Evade::GetEvadeDirection()
 	return LastInput.GetSafeNormal2D();
 }
 
-UAnimMontage* USL_GA_Player_Evade::SelectEvadeMontage()
+TObjectPtr<UAnimMontage> USL_GA_Player_Evade::SelectEvadeMontage()
 {
 	ASL_PlayerCharacter* PlayerChar = GetPlayerCharacterFromActorInfo();
 
@@ -160,10 +155,11 @@ UAnimMontage* USL_GA_Player_Evade::SelectEvadeMontage()
 		SelectedMontage = EvadeForwardLeftMontage;
 	}
 
-	return SelectedMontage ? SelectedMontage : GetFallbackEvadeMontage();
+	UAnimMontage* FallbackMontage = GetFallbackEvadeMontage();
+	return SelectedMontage ? SelectedMontage : FallbackMontage;
 }
 
-UAnimMontage* USL_GA_Player_Evade::GetFallbackEvadeMontage() const
+TObjectPtr<UAnimMontage> USL_GA_Player_Evade::GetFallbackEvadeMontage() const
 {
 	if (FallbackEvadeMontage) return FallbackEvadeMontage;
 
@@ -174,7 +170,16 @@ UAnimMontage* USL_GA_Player_Evade::GetFallbackEvadeMontage() const
 	return nullptr;
 }
 
-void USL_GA_Player_Evade::StartEvadeMovement(UAnimMontage* EvadeMontage)
+void USL_GA_Player_Evade::OnMontageCompleted()
+{
+	if (bEvadeFinished) return;
+
+	bEvadeFinished = true;
+
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+void USL_GA_Player_Evade::StartEvadeMovement(TObjectPtr<UAnimMontage> EvadeMontage)
 {
 	if (!EvadeMontage || EvadeDistance <= 0.f) return;
 
@@ -260,8 +265,10 @@ void USL_GA_Player_Evade::SpawnEvadeSilhouette()
 	SpawnParams.Owner = PlayerChar;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+	if (!SilhouetteClass) return;
+
 	ASL_EvadeSilhouette* Silhouette = World->SpawnActor<ASL_EvadeSilhouette>(
-		ASL_EvadeSilhouette::StaticClass(),
+		SilhouetteClass,
 		PlayerChar->GetActorTransform(),
 		SpawnParams
 	);
@@ -273,15 +280,6 @@ void USL_GA_Player_Evade::SpawnEvadeSilhouette()
 		SilhouetteMaterial,
 		SilhouetteDuration
 	);
-}
-
-void USL_GA_Player_Evade::OnMontageCompleted()
-{
-	if (bEvadeFinished) return;
-
-	bEvadeFinished = true;
-
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 }
 
 void USL_GA_Player_Evade::ListenForPerfectEvade()
@@ -371,7 +369,7 @@ bool USL_GA_Player_Evade::HasIncomingProjectile()
 		const FVector ToPlayer = (PlayerLocation - Projectile->GetActorLocation()).GetSafeNormal();
 		const FVector FlightDirection = Projectile->GetVelocity().GetSafeNormal();
 
-		if (FVector::DotProduct(FlightDirection, ToPlayer) > 0.2f)
+		if (FVector::DotProduct(FlightDirection, ToPlayer) > PerfectEvadeProjectileFacingDot)
 		{
 			return true;
 		}
@@ -403,7 +401,7 @@ void USL_GA_Player_Evade::StartPerfectEvadeSlowMotion()
 	if (!World || !AvatarActor) return;
 
 	UGameplayStatics::SetGlobalTimeDilation(World, PerfectEvadeSlowMotionScale);
-	AvatarActor->CustomTimeDilation = EvadePlayerTimeScale / PerfectEvadeSlowMotionScale;
+	AvatarActor->CustomTimeDilation = PerfectEvadePlayerTimeScale / PerfectEvadeSlowMotionScale;
 	bPerfectEvadeSlowMotionActive = true;
 
 	TWeakObjectPtr<USL_GA_Player_Evade> WeakThis(this);

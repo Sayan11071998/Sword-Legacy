@@ -1,5 +1,6 @@
 #include "GameModes/SL_GameModeBase.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "Level/SL_LevelPortal.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Characters/SL_EnemyCharacter.h"
@@ -167,7 +168,7 @@ int32 ASL_GameModeBase::GetEnemyRosterSize() const
 	return PlacedEnemyCount + SummonedEnemyCount;
 }
 
-void ASL_GameModeBase::RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy)
+void ASL_GameModeBase::RegisterSummonedEnemy(TObjectPtr<ASL_EnemyCharacter> Enemy)
 {
 	if (!Enemy || bHasHandledLevelCleared || bHasHandledPlayerLost) return;
 	if (SummonedEnemies.Contains(Enemy)) return;
@@ -178,7 +179,7 @@ void ASL_GameModeBase::RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy)
 	UE_LOG(LogTemp, Display, TEXT("Summoned enemy joined the level roster. %d remaining."), GetEnemyRosterSize() - DefeatedEnemyCount);
 }
 
-void ASL_GameModeBase::NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy)
+void ASL_GameModeBase::NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Enemy)
 {
 	if (!Enemy || bHasHandledLevelCleared || bHasHandledPlayerLost) return;
 	if (DefeatedEnemies.Contains(Enemy)) return;
@@ -214,9 +215,10 @@ bool ASL_GameModeBase::IsAnyPlayerDead() const
 
 void ASL_GameModeBase::TryCompleteLevel()
 {
-	if (!bEnemyRosterReady || bHasHandledLevelCleared || bHasHandledPlayerLost || IsAnyPlayerDead()) return;
+	if (!bEnemyRosterReady || bHasHandledLevelCleared || bLevelPortalOpened || bHasHandledPlayerLost || IsAnyPlayerDead()) return;
 
 	const int32 RosterSize = GetEnemyRosterSize();
+
 	if (RosterSize <= 0 || DefeatedEnemyCount < RosterSize) return;
 
 	HandleLevelCleared();
@@ -225,6 +227,18 @@ void ASL_GameModeBase::TryCompleteLevel()
 void ASL_GameModeBase::HandleLevelCleared()
 {
 	if (bHasHandledLevelCleared || bHasHandledPlayerLost) return;
+
+	// A progression map ends at its portal. The player walks in after the last enemy falls.
+	if (ASL_LevelPortal* LevelPortal = FindLevelPortal())
+	{
+		if (bLevelPortalOpened) return;
+
+		bLevelPortalOpened = true;
+		LevelPortal->OpenPortal();
+		UE_LOG(LogTemp, Display, TEXT("Level cleared. The portal is open."));
+		
+		return;
+	}
 
 	bHasHandledLevelCleared = true;
 	bAwaitingGameEnding = USL_FunctionLibrary::IsCurrentLevelByTag(this, SL_GameplayTags::Game_Level_Final);
@@ -272,6 +286,23 @@ void ASL_GameModeBase::HandleLevelCleared()
 			false
 		);
 	}
+}
+
+TObjectPtr<ASL_LevelPortal> ASL_GameModeBase::FindLevelPortal() const
+{
+	UWorld* World = GetWorld();
+
+	if (!World) return nullptr;
+
+	for (TActorIterator<ASL_LevelPortal> Iterator(World); Iterator; ++Iterator)
+	{
+		if (*Iterator)
+		{
+			return *Iterator;
+		}
+	}
+
+	return nullptr;
 }
 
 void ASL_GameModeBase::LockClearedLevel()

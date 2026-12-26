@@ -21,6 +21,8 @@ public:
 
 	// Combat
 	void StopCombat();
+	void EnterCombat();
+	void NotifyStartupAbilitiesReady();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -30,6 +32,9 @@ protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	// ~ End AAIController Interface
 	
+	UFUNCTION()
+	virtual void OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAIPerceptionComponent> EnemyPerceptionComponent;
 	
@@ -38,20 +43,43 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "AI")
 	TObjectPtr<UBehaviorTree> BehaviorTreeToRun;
-	
-	UFUNCTION()
-	virtual void OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
+
+	// Sight
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0"))
+	float SightRadius = 5000.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0"))
+	float LoseSightRadius = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Sight", meta = (ClampMin = "0.0", ClampMax = "360.0"))
+	float PeripheralVisionAngleDegrees = 360.f;
+
+	// Blackboard
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Blackboard")
+	FName TargetActorBlackboardKey = FName(TEXT("TargetActor"));
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI|Blackboard")
+	FName DefaultMaxWalkSpeedBlackboardKey = FName(TEXT("DefaultMaxWalkSpeed"));
 	
 private:
 	// Combat
 	void TryStartCombatLogic();
+	void StartEncounterLogic();
+	void StartPatrolLogic();
 	void StartCombatLogic();
 	void OnGameplayReady();
 	void SetEnemyPerceptionEnabled(bool bEnabled);
+	void SetCombatTargetToPlayer();
 	void UnbindLoadingScreen();
 	
 	bool bCombatLogicStarted = false;
+	bool bPatrolLogicStarted = false;
+	bool bCombatRequested = false;
 	bool bWaitingForLoadingScreen = false;
+	bool bStartupAbilitiesReady = false;
+	bool bWaitingForStartupAbilities = false;
+
+	// Crowd
 	UPROPERTY(EditDefaultsOnly, Category = "Detour Crowd Avoidance Config")
 	bool bEnableDetourCrowdAvoidance = true;
 	
