@@ -1,10 +1,13 @@
 #include "Level/SL_LevelPortal.h"
+#include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "GameplayTagContainer.h"
+#include "NiagaraComponent.h"
+#include "Particles/ParticleSystemComponent.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
 ASL_LevelPortal::ASL_LevelPortal()
@@ -38,6 +41,23 @@ ASL_LevelPortal::ASL_LevelPortal()
 	PortalLight->SetAttenuationRadius(700.f);
 	PortalLight->SetLightColor(FLinearColor(0.45f, 0.62f, 1.f));
 	PortalLight->SetCastShadows(false);
+
+	PortalSurface = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PortalSurface"));
+	PortalSurface->SetupAttachment(PortalRoot);
+	PortalSurface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PortalSurface->SetCastShadow(false);
+
+	PortalParticles = CreateDefaultSubobject<UNiagaraComponent>(TEXT("PortalParticles"));
+	PortalParticles->SetupAttachment(PortalRoot);
+	PortalParticles->SetAutoActivate(false);
+
+	PortalOpeningEffect = CreateDefaultSubobject<UParticleSystemComponent>(TEXT("PortalOpeningEffect"));
+	PortalOpeningEffect->SetupAttachment(PortalRoot);
+	PortalOpeningEffect->SetAutoActivate(false);
+
+	PortalOpeningSound = CreateDefaultSubobject<UAudioComponent>(TEXT("PortalOpeningSound"));
+	PortalOpeningSound->SetupAttachment(PortalRoot);
+	PortalOpeningSound->SetAutoActivate(false);
 }
 
 void ASL_LevelPortal::BeginPlay()
@@ -65,6 +85,21 @@ void ASL_LevelPortal::ApplySealedState()
 		PortalSeal->SetVisibility(true);
 	}
 
+	if (PortalSurface)
+	{
+		PortalSurface->SetVisibility(false);
+	}
+
+	if (PortalParticles)
+	{
+		PortalParticles->DeactivateImmediate();
+	}
+
+	if (PortalOpeningEffect)
+	{
+		PortalOpeningEffect->DeactivateSystem();
+	}
+
 	if (PortalTrigger)
 	{
 		PortalTrigger->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -82,6 +117,26 @@ void ASL_LevelPortal::ApplyOpenState()
 	if (PortalSeal)
 	{
 		PortalSeal->SetVisibility(false);
+	}
+
+	if (PortalSurface)
+	{
+		PortalSurface->SetVisibility(true);
+	}
+
+	if (PortalParticles && PortalParticles->GetAsset())
+	{
+		PortalParticles->Activate(true);
+	}
+
+	if (PortalOpeningEffect && PortalOpeningEffect->Template)
+	{
+		PortalOpeningEffect->ActivateSystem(true);
+	}
+
+	if (PortalOpeningSound && PortalOpeningSound->Sound)
+	{
+		PortalOpeningSound->Play();
 	}
 
 	if (PortalTrigger)
@@ -125,6 +180,16 @@ void ASL_LevelPortal::TravelToNextLevel()
 	}
 
 	bTravelStarted = true;
+
+	if (PortalSurface)
+	{
+		PortalSurface->SetVisibility(false);
+	}
+
+	if (PortalParticles)
+	{
+		PortalParticles->DeactivateImmediate();
+	}
 
 	USL_FunctionLibrary::OpenLevelByTagWithLoadingScreen(this, NextLevelTag);
 }

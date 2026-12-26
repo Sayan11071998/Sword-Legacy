@@ -4,7 +4,10 @@
 #include "GameFramework/Actor.h"
 #include "SL_LevelPortal.generated.h"
 
+class UAudioComponent;
 class UBoxComponent;
+class UNiagaraComponent;
+class UParticleSystemComponent;
 class UPointLightComponent;
 class UPrimitiveComponent;
 class USceneComponent;
@@ -66,6 +69,19 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Portal", meta = (ClampMin = "0.0"))
 	float OpenLightIntensity = 1800.f;
+
+	// Effects
+	UPROPERTY(VisibleAnywhere, Category = "Portal|Effects")
+	TObjectPtr<UStaticMeshComponent> PortalSurface;
+
+	UPROPERTY(VisibleAnywhere, Category = "Portal|Effects")
+	TObjectPtr<UNiagaraComponent> PortalParticles;
+
+	UPROPERTY(VisibleAnywhere, Category = "Portal|Effects")
+	TObjectPtr<UParticleSystemComponent> PortalOpeningEffect;
+
+	UPROPERTY(VisibleAnywhere, Category = "Portal|Effects")
+	TObjectPtr<UAudioComponent> PortalOpeningSound;
 
 public:
 	FORCEINLINE bool IsPortalOpen() const { return bPortalOpen; }
