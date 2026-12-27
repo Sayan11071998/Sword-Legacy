@@ -32,7 +32,7 @@ protected:
 	// ~ End AActor Interface
 
 	// ~ Begin AGameModeBase Interface
-	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+	virtual void StartPlay() override;
 	// ~ End AGameModeBase Interface
 
 private:

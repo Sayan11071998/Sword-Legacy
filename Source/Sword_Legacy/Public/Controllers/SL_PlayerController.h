@@ -6,6 +6,7 @@
 #include "Interfaces/SL_LoadingScreenInterface.h"
 #include "SL_PlayerController.generated.h"
 
+class UInputComponent;
 class USL_Widget_Activatable_Base;
 class USL_Widget_PrimaryLayout;
 
@@ -40,6 +41,7 @@ protected:
 	virtual void SpawnPlayerCameraManager() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnPossess(APawn* aPawn) override;
+	virtual void BuildInputStack(TArray<UInputComponent*>& InputStack) override;
 	// ~ End APlayerController Interface
 
 	// ~ Begin ISL_LoadingScreenInterface

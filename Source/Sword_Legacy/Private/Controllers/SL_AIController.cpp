@@ -213,7 +213,14 @@ void ASL_AIController::NotifyStartupAbilitiesReady()
 
 	bWaitingForStartupAbilities = false;
 
-	if (bWaitingForLoadingScreen) return;
+	const UGameInstance* GameInstance = GetGameInstance();
+	const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr;
+
+	if (LoadingScreen && !LoadingScreen->IsGameplayReady())
+	{
+		TryStartCombatLogic();
+		return;
+	}
 
 	if (bCombatRequested)
 	{
@@ -230,7 +237,14 @@ void ASL_AIController::EnterCombat()
 
 	bCombatRequested = true;
 
-	if (bWaitingForLoadingScreen) return;
+	const UGameInstance* GameInstance = GetGameInstance();
+	const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr;
+
+	if (LoadingScreen && !LoadingScreen->IsGameplayReady())
+	{
+		TryStartCombatLogic();
+		return;
+	}
 
 	if (UAbilitySystemComponent* AbilitySystem = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn()))
 	{

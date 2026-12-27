@@ -52,16 +52,18 @@ void ASL_GameModeBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void ASL_GameModeBase::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
+void ASL_GameModeBase::StartPlay()
 {
-	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
+	UGameInstance* GameInstance = GetGameInstance();
+	USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr;
 
-	// Match input is enabled when the loading screen releases. Until then, keep the new pawn from moving.
-	if (NewPlayer && NewPlayer->IsLocalPlayerController())
+	// Pause before any actor begins play, including when starting directly in the editor.
+	if (LoadingScreen && !LoadingScreen->IsGameplayReady())
 	{
-		NewPlayer->SetIgnoreMoveInput(true);
-		NewPlayer->SetIgnoreLookInput(true);
+		LoadingScreen->HoldGameplayForLoadingScreen();
 	}
+
+	Super::StartPlay();
 }
 
 void ASL_GameModeBase::BeginGameplay()

@@ -5,6 +5,7 @@
 #include "SL_LoadingScreenSubsystem.generated.h"
 
 class UUserWidget;
+class UWorld;
 
 UCLASS()
 class SWORD_LEGACY_API USL_LoadingScreenSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
@@ -32,6 +33,9 @@ public:
 	virtual bool IsTickableWhenPaused() const override;
 	virtual TStatId GetStatId() const override;
 	// ~ End FTickableObjectBase Interface
+
+	// Gameplay Hold
+	void HoldGameplayForLoadingScreen();
 
 	UFUNCTION(BlueprintCallable, Category = "Loading Screen")
 	void ShowLoadingScreen(const FString& Reason = TEXT("Loading"));
@@ -67,8 +71,6 @@ private:
 	void ApplyLoadingScreenPerformanceSettings(bool bEnableLoadingScreen);
 	
 	// Gameplay Hold
-	void HoldGameplayForLoadingScreen();
-	
 	void ReleaseGameplayHold();
 	
 	bool IsGameplayWorld(const UWorld* World) const;
@@ -78,8 +80,7 @@ private:
 	bool bIsCurrentlyLoadingMap = false;
 	bool bForceShowLoadingScreen = false;
 	bool bLoadingScreenVisible = false;
-	bool bHoldGameplay = false;
-	bool bGameplayReady = true;
+	bool bGameplayReady = false;
 	bool bIsShuttingDown = false;
 	
 	int32 WorldSettleFrames = 0;
@@ -89,15 +90,14 @@ private:
 	
 	FString CurrentLoadingReason;
 
+	TWeakObjectPtr<UWorld> LoadingPausedWorld;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CachedLoadingScreenUserWidget;
 
 	TSharedPtr<SWidget> CachedCreatedLoadingScreenWidget;
 
 public:
-	UFUNCTION(BlueprintPure, Category = "Loading Screen")
-	FORCEINLINE bool IsHoldingGameplay() const { return bHoldGameplay; }
-
 	UFUNCTION(BlueprintPure, Category = "Loading Screen")
 	FORCEINLINE bool IsGameplayReady() const { return bGameplayReady; }
 };

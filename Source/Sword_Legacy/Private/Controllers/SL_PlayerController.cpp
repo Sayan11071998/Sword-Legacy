@@ -9,7 +9,9 @@
 #include "Utilities/SL_FunctionLibrary.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Input/CommonUIActionRouterBase.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "Settings/SL_DeveloperSettings.h"
 #include "Subsystems/SL_LoadingScreenSubsystem.h"
@@ -69,9 +71,31 @@ void ASL_PlayerController::EnsurePrimaryLayoutCreated()
 	UISubsystem->RegisterCreatedPrimaryLayoutWidget(CreatedPrimaryLayout);
 }
 
+void ASL_PlayerController::BuildInputStack(TArray<UInputComponent*>& InputStack)
+{
+	const UWorld* World = GetWorld();
+	const UGameInstance* GameInstance = GetGameInstance();
+	const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr;
+
+	if (World && LoadingScreen && !LoadingScreen->IsGameplayReady() && !World->GetAuthGameMode<ASL_MainMenuGameMode>())
+	{
+		return;
+	}
+
+	Super::BuildInputStack(InputStack);
+}
+
 void ASL_PlayerController::ApplyGameplayInputConfig()
 {
 	if (!IsLocalPlayerController()) return;
+
+	if (const UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>())
+		{
+			if (!LoadingScreen->IsGameplayReady()) return;
+		}
+	}
 
 	ResetIgnoreInputFlags();
 
