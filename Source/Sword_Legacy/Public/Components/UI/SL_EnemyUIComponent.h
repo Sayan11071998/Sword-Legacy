@@ -12,6 +12,9 @@ class SWORD_LEGACY_API USL_EnemyUIComponent : public USL_PawnUIComponent
 	GENERATED_BODY()
 	
 public:
+	void DeferBossBar(TObjectPtr<USL_WidgetBase> Widget);
+	void ShowDeferredBossBar();
+
 	UFUNCTION(BlueprintCallable)
 	void RegisterEnemyDrawnWidget(USL_WidgetBase* InWidgetToRegister);
 	
@@ -21,4 +24,7 @@ public:
 private:
 	UPROPERTY()
 	TArray<TObjectPtr<USL_WidgetBase>> EnemyDrawnWidgets;
+
+	UPROPERTY()
+	TObjectPtr<USL_WidgetBase> DeferredBossBar;
 };

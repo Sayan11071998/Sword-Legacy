@@ -9,6 +9,8 @@
 class ASL_EnemyCharacter;
 class ASL_LevelPortal;
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FSL_OnEnemyRosterDeath, ASL_EnemyCharacter*);
+
 UCLASS()
 class SWORD_LEGACY_API ASL_GameModeBase : public AGameModeBase
 {
@@ -24,6 +26,8 @@ public:
 	// Enemy Roster
 	void RegisterSummonedEnemy(TObjectPtr<ASL_EnemyCharacter> Enemy);
 	void NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Enemy);
+
+	FSL_OnEnemyRosterDeath OnEnemyRosterDeath;
 
 protected:
 	// ~ Begin AActor Interface

@@ -188,6 +188,7 @@ void ASL_GameModeBase::NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Ene
 
 	DefeatedEnemies.Add(Enemy);
 	++DefeatedEnemyCount;
+	OnEnemyRosterDeath.Broadcast(Enemy);
 
 	UE_LOG(LogTemp, Display, TEXT("Enemy roster: %d remaining."), GetEnemyRosterSize() - DefeatedEnemyCount);
 	TryCompleteLevel();

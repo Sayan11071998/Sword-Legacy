@@ -1,4 +1,5 @@
 #include "Controllers/SL_AIController.h"
+#include "Level/SL_BossArena.h"
 #include "AbilitySystem/SL_AbilitySystemComponent.h"
 #include "AI/SL_EnemyPatrolRoute.h"
 #include "Characters/SL_EnemyCharacter.h"
@@ -162,6 +163,14 @@ void ASL_AIController::StartEncounterLogic()
 {
 	if (bCombatLogicStarted || bPatrolLogicStarted) return;
 
+	const ASL_BossArena* BossArena = ASL_BossArena::FindArenaForBoss(GetPawn());
+
+	if (BossArena && !BossArena->IsEncounterStarted())
+	{
+		SetEnemyPerceptionEnabled(false);
+		return;
+	}
+
 	const ASL_EnemyCharacter* EnemyCharacter = Cast<ASL_EnemyCharacter>(GetPawn());
 	const ASL_EnemyPatrolRoute* PatrolRoute = EnemyCharacter ? EnemyCharacter->GetPatrolRoute() : nullptr;
 
@@ -235,6 +244,10 @@ void ASL_AIController::EnterCombat()
 {
 	if (bCombatLogicStarted) return;
 
+	const ASL_BossArena* BossArena = ASL_BossArena::FindArenaForBoss(GetPawn());
+
+	if (BossArena && !BossArena->IsEncounterStarted()) return;
+
 	bCombatRequested = true;
 
 	const UGameInstance* GameInstance = GetGameInstance();
@@ -261,6 +274,11 @@ void ASL_AIController::EnterCombat()
 void ASL_AIController::StartCombatLogic()
 {
 	if (bCombatLogicStarted) return;
+
+	const ASL_BossArena* BossArena = ASL_BossArena::FindArenaForBoss(GetPawn());
+
+	if (BossArena && !BossArena->IsEncounterStarted()) return;
+
 	bCombatLogicStarted = true;
 
 	SetEnemyPerceptionEnabled(true);
