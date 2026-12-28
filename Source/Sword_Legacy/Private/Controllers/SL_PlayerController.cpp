@@ -1,6 +1,7 @@
 #include "Controllers/SL_PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/Widget.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameModes/SL_MainMenuGameMode.h"
@@ -8,7 +9,9 @@
 #include "Utilities/SL_FunctionLibrary.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Input/CommonUIActionRouterBase.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "Settings/SL_DeveloperSettings.h"
 #include "Subsystems/SL_LoadingScreenSubsystem.h"
@@ -68,9 +71,31 @@ void ASL_PlayerController::EnsurePrimaryLayoutCreated()
 	UISubsystem->RegisterCreatedPrimaryLayoutWidget(CreatedPrimaryLayout);
 }
 
+void ASL_PlayerController::BuildInputStack(TArray<UInputComponent*>& InputStack)
+{
+	const UWorld* World = GetWorld();
+	const UGameInstance* GameInstance = GetGameInstance();
+	const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance ? GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>() : nullptr;
+
+	if (World && LoadingScreen && !LoadingScreen->IsGameplayReady() && !World->GetAuthGameMode<ASL_MainMenuGameMode>())
+	{
+		return;
+	}
+
+	Super::BuildInputStack(InputStack);
+}
+
 void ASL_PlayerController::ApplyGameplayInputConfig()
 {
 	if (!IsLocalPlayerController()) return;
+
+	if (const UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (const USL_LoadingScreenSubsystem* LoadingScreen = GameInstance->GetSubsystem<USL_LoadingScreenSubsystem>())
+		{
+			if (!LoadingScreen->IsGameplayReady()) return;
+		}
+	}
 
 	ResetIgnoreInputFlags();
 
@@ -239,7 +264,7 @@ void ASL_PlayerController::ShowGameEnding()
 	);
 }
 
-void ASL_PlayerController::ShowEndingCredits(USL_Widget_Activatable_Base* ThankYouScreen)
+void ASL_PlayerController::ShowEndingCredits(TObjectPtr<USL_Widget_Activatable_Base> ThankYouScreen)
 {
 	USL_UISubsystem* UISubsystem = USL_UISubsystem::Get(this);
 	if (!UISubsystem || !UISubsystem->HasPrimaryLayout()) return;
@@ -301,7 +326,7 @@ void ASL_PlayerController::ShowEndingCredits(USL_Widget_Activatable_Base* ThankY
 	);
 }
 
-void ASL_PlayerController::ShowEndingPressAnyKey(USL_Widget_Activatable_Base* CreditScreen)
+void ASL_PlayerController::ShowEndingPressAnyKey(TObjectPtr<USL_Widget_Activatable_Base> CreditScreen)
 {
 	USL_UISubsystem* UISubsystem = USL_UISubsystem::Get(this);
 	if (!UISubsystem || !UISubsystem->HasPrimaryLayout()) return;
@@ -497,6 +522,33 @@ void ASL_PlayerController::SetupFrontendUI()
 	);
 }
 
+void ASL_PlayerController::SpawnPlayerCameraManager()
+{
+	// The menu blends between placed Cine Camera Actors. The Gameplay Cameras manager wraps those
+	// actors in a pose that sets both focal length and field of view, and blending that pose fails.
+	const UWorld* World = GetWorld();
+	bool bIsMainMenu = false;
+
+	if (World)
+	{
+		if (const AGameModeBase* GameMode = World->GetAuthGameMode())
+		{
+			bIsMainMenu = GameMode->IsA<ASL_MainMenuGameMode>();
+		}
+		else if (const AWorldSettings* WorldSettings = World->GetWorldSettings())
+		{
+			bIsMainMenu = WorldSettings->DefaultGameMode && WorldSettings->DefaultGameMode->IsChildOf(ASL_MainMenuGameMode::StaticClass());
+		}
+	}
+
+	if (bIsMainMenu)
+	{
+		PlayerCameraManagerClass = APlayerCameraManager::StaticClass();
+	}
+
+	Super::SpawnPlayerCameraManager();
+}
+
 void ASL_PlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (AActor* CurrentViewTarget = GetViewTarget())
@@ -526,7 +578,7 @@ void ASL_PlayerController::SetViewTargetToDefaultCamera()
 
 	TArray<AActor*> FoundCameras;
 
-	UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(), FName("Default"), FoundCameras);
+	UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(), DefaultCameraActorTag, FoundCameras);
 
 	if (!FoundCameras.IsEmpty() && IsValid(FoundCameras[0]))
 	{

@@ -7,6 +7,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
@@ -114,7 +115,6 @@ void USL_LoadingScreenSubsystem::ShowLoadingScreen(const FString& Reason)
 	if (bIsShuttingDown) return;
 
 	bForceShowLoadingScreen = true;
-	bHoldGameplay = true;
 	bGameplayReady = false;
 	
 	CurrentLoadingReason = Reason.IsEmpty() ? TEXT("Loading") : Reason;
@@ -131,7 +131,6 @@ void USL_LoadingScreenSubsystem::OnMapPreLoaded(const FWorldContext& WorldContex
 	bIsShuttingDown = false;
 	bForceShowLoadingScreen = false;
 	bIsCurrentlyLoadingMap = true;
-	bHoldGameplay = true;
 	bGameplayReady = false;
 	WorldSettleFrames = 0;
 	ShaderWaitStartTime = -1.f;
@@ -166,6 +165,11 @@ void USL_LoadingScreenSubsystem::OnWorldBeginTearDown(UWorld* World)
 
 void USL_LoadingScreenSubsystem::TryUpdateLoadingScreen()
 {
+	if (!bIsShuttingDown && !bGameplayReady)
+	{
+		HoldGameplayForLoadingScreen();
+	}
+
 	// Check if there is any startup loading screen that is currently active
 	if (IsPreLoadScreenActive()) return;
 
@@ -464,8 +468,15 @@ void USL_LoadingScreenSubsystem::TryRemoveLoadingScreen()
 		ApplyLoadingScreenPerformanceSettings(false);
 	}
 
-	NotifyLoadingScreenVisibilityChanged(false);
+	const bool bShouldNotifyReady = !bGameplayReady;
+
 	ReleaseGameplayHold();
+	NotifyLoadingScreenVisibilityChanged(false);
+
+	if (bShouldNotifyReady)
+	{
+		OnGameplayReady.Broadcast();
+	}
 }
 
 void USL_LoadingScreenSubsystem::NotifyLoadingScreenVisibilityChanged(bool bIsVisible)
@@ -539,18 +550,37 @@ void USL_LoadingScreenSubsystem::HoldGameplayForLoadingScreen()
 {
 	UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
 	
-	if (!IsGameplayWorld(World)) return;
+	if (!World || World->bIsTearingDown || !World->IsGameWorld() || !IsGameplayWorld(World)) return;
 
-	bHoldGameplay = true;
 	bGameplayReady = false;
+
+	AGameModeBase* GameMode = World->GetAuthGameMode();
+	APlayerController* PlayerController = World->GetFirstPlayerController();
+	AWorldSettings* WorldSettings = World->GetWorldSettings(false, false);
+
+	if (GameMode && PlayerController && PlayerController->PlayerState && WorldSettings && !WorldSettings->GetPauserPlayerState())
+	{
+		if (GameMode->SetPause(PlayerController))
+		{
+			LoadingPausedWorld = World;
+		}
+	}
 }
 
 void USL_LoadingScreenSubsystem::ReleaseGameplayHold()
 {
-	const bool bShouldNotifyReady = bHoldGameplay || !bGameplayReady;
-	
-	bHoldGameplay = false;
+	const bool bWasLoading = !bGameplayReady;
 	bGameplayReady = true;
+
+	if (UWorld* PausedWorld = LoadingPausedWorld.Get())
+	{
+		if (AGameModeBase* GameMode = PausedWorld->GetAuthGameMode())
+		{
+			GameMode->ClearPause();
+		}
+	}
+
+	LoadingPausedWorld.Reset();
 
 	UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
 	
@@ -563,11 +593,19 @@ void USL_LoadingScreenSubsystem::ReleaseGameplayHold()
 			WorldSettings->DemoPlayTimeDilation = 1.f;
 			WorldSettings->SetTimeDilation(1.f);
 		}
-	}
 
-	if (bShouldNotifyReady)
-	{
-		OnGameplayReady.Broadcast();
+		if (bWasLoading)
+		{
+			for (FConstPlayerControllerIterator Iterator = World->GetPlayerControllerIterator(); Iterator; ++Iterator)
+			{
+				APlayerController* PlayerController = Iterator->Get();
+
+				if (PlayerController && PlayerController->IsLocalPlayerController())
+				{
+					PlayerController->FlushPressedKeys();
+				}
+			}
+		}
 	}
 }
 

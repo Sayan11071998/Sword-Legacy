@@ -7,8 +7,10 @@
 #include "SL_GameModeBase.generated.h"
 
 class ASL_EnemyCharacter;
+class ASL_LevelPortal;
 
-/** Gameplay game mode: player gets game-only input with the cursor hidden. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FSL_OnEnemyRosterDeath, ASL_EnemyCharacter*);
+
 UCLASS()
 class SWORD_LEGACY_API ASL_GameModeBase : public AGameModeBase
 {
@@ -22,8 +24,10 @@ public:
 	void StopAllEnemyCombat();
 
 	// Enemy Roster
-	void RegisterSummonedEnemy(ASL_EnemyCharacter* Enemy);
-	void NotifyEnemyRosterDeath(ASL_EnemyCharacter* Enemy);
+	void RegisterSummonedEnemy(TObjectPtr<ASL_EnemyCharacter> Enemy);
+	void NotifyEnemyRosterDeath(TObjectPtr<ASL_EnemyCharacter> Enemy);
+
+	FSL_OnEnemyRosterDeath OnEnemyRosterDeath;
 
 protected:
 	// ~ Begin AActor Interface
@@ -32,7 +36,7 @@ protected:
 	// ~ End AActor Interface
 
 	// ~ Begin AGameModeBase Interface
-	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+	virtual void StartPlay() override;
 	// ~ End AGameModeBase Interface
 
 private:
@@ -53,6 +57,8 @@ private:
 	void TryCompleteLevel();
 	
 	void HandleLevelCleared();
+
+	TObjectPtr<ASL_LevelPortal> FindLevelPortal() const;
 
 	void LockClearedLevel();
 
@@ -76,6 +82,7 @@ private:
 	bool bEnemyRosterReady = false;
 	bool bHasHandledPlayerLost = false;
 	bool bHasHandledLevelCleared = false;
+	bool bLevelPortalOpened = false;
 	bool bHasBegunGameplay = false;
 	bool bAwaitingGameEnding = false;
 

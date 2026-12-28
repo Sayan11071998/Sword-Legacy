@@ -16,4 +16,7 @@ protected:
 	// ~ Begin AGameModeBase Interface
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 	// ~ End AGameModeBase Interface
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera")
+	FName DefaultCameraActorTag = FName(TEXT("Default"));
 };

@@ -10,8 +10,6 @@ class SWORD_LEGACY_API USL_LoadingScreenSettings : public UDeveloperSettings
 	GENERATED_BODY()
 	
 public:
-	TSubclassOf<UUserWidget> GetLoadingScreenWidgetClassChecked() const;
-	
 	UPROPERTY(Config, EditAnywhere, Category = "Loading Screen Settings")
 	TSoftClassPtr<UUserWidget> SoftLoadingScreenWidgetClass;
 	

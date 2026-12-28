@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/UI/SL_EnemyUIComponent.h"
+#include "Level/SL_BossArena.h"
 
 USL_GA_Enemy_DrawBossBar_Base::USL_GA_Enemy_DrawBossBar_Base()
 {
@@ -52,6 +53,13 @@ void USL_GA_Enemy_DrawBossBar_Base::ActivateAbility(const FGameplayAbilitySpecHa
 			if (USL_EnemyUIComponent* EnemyUIComponent = EnemyCharacter->GetEnemyUIComponent())
 			{
 				EnemyUIComponent->RegisterEnemyDrawnWidget(CreatedWidget);
+
+				const ASL_BossArena* BossArena = ASL_BossArena::FindArenaForBoss(EnemyCharacter);
+
+				if (BossArena && !BossArena->IsEncounterStarted())
+				{
+					EnemyUIComponent->DeferBossBar(CreatedWidget);
+				}
 			}
 		}
 	}

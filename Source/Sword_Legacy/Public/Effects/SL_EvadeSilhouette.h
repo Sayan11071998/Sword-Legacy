@@ -20,23 +20,23 @@ public:
 	ASL_EvadeSilhouette();
 
 	void InitializeFromCharacter(
-		ACharacter* InSourceCharacter,
-		UMaterialInterface* InSilhouetteMaterial,
+		TObjectPtr<ACharacter> InSourceCharacter,
+		TObjectPtr<UMaterialInterface> InSilhouetteMaterial,
 		float InLifeDuration
 	);
 
 private:
 	// Capture
-	void CaptureCharacterMeshes(ACharacter* InSourceCharacter);
-	void CaptureWeaponMesh(ACharacter* InSourceCharacter);
-	void CaptureSkeletalMesh(USkeletalMeshComponent* SourceMesh);
-	void CaptureStaticMesh(UStaticMeshComponent* SourceMesh);
-	USkeletalMeshComponent* GetPoseSourceMesh(USkeletalMeshComponent* SourceMesh) const;
+	void CaptureCharacterMeshes(TObjectPtr<ACharacter> InSourceCharacter);
+	void CaptureWeaponMesh(TObjectPtr<ACharacter> InSourceCharacter);
+	void CaptureSkeletalMesh(TObjectPtr<USkeletalMeshComponent> SourceMesh);
+	void CaptureStaticMesh(TObjectPtr<UStaticMeshComponent> SourceMesh);
+	TObjectPtr<USkeletalMeshComponent> GetPoseSourceMesh(TObjectPtr<USkeletalMeshComponent> SourceMesh) const;
 
 	// Mesh Setup
-	void ApplySilhouetteMaterial(UMeshComponent* MeshComponent) const;
-	void ConfigureCapturedMesh(UMeshComponent* MeshComponent) const;
-	FTransform GetRelativeToSource(const USceneComponent* SourceComponent) const;
+	void ApplySilhouetteMaterial(TObjectPtr<UMeshComponent> MeshComponent) const;
+	void ConfigureCapturedMesh(TObjectPtr<UMeshComponent> MeshComponent) const;
+	FTransform GetRelativeToSource(TObjectPtr<const USceneComponent> SourceComponent) const;
 
 	FTransform HoldTransform = FTransform::Identity;
 

@@ -20,6 +20,7 @@
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_DeathBase.h"
 #include "AbilitySystem/Abilities/Enemy/SL_GA_Enemy_ParryRebound.h"
 #include "AIController.h"
+#include "Controllers/SL_AIController.h"
 #include "Animation/AnimInstance.h"
 #include "GameModes/SL_GameModeBase.h"
 #include "GameplayTags/SL_GameplayTags.h"
@@ -236,7 +237,7 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 					{
 						if (UNiagaraSystem* LoadedSystem = InSoftNiagaraSystem.Get())
 						{
-						UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAttached(
+							UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAttached(
 								LoadedSystem,
 								StrongThis->GetMesh(),
 								NAME_None,
@@ -249,9 +250,11 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 						if (StrongThis->GetMesh())
 						{
 							UMaterialInstanceDynamic* DynamicMaterial = StrongThis->GetMesh()->CreateDynamicMaterialInstance(0);
+
 							if (DynamicMaterial && NiagaraComp)
 							{
 								FLinearColor EdgeColor;
+
 								if (DynamicMaterial->GetVectorParameterValue(StrongThis->DissolveEdgeColorName, EdgeColor))
 								{
 									NiagaraComp->SetVariableLinearColor(StrongThis->DissolveNiagaraParticleColorName, EdgeColor);
@@ -268,6 +271,7 @@ void ASL_EnemyCharacter::OnEnemyDied_Implementation(const TSoftObjectPtr<UNiagar
 	if (DissolveCurve)
 	{
 		const float PlayRate = 1.0f / FMath::Max(TotalDissolveTime, 0.1f);
+
 		DissolveTimeline.SetPlayRate(PlayRate);
 		DissolveTimeline.PlayFromStart();
         
@@ -287,7 +291,15 @@ TObjectPtr<USL_EnemyUIComponent> ASL_EnemyCharacter::GetEnemyUIComponent() const
 
 void ASL_EnemyCharacter::InitEnemyStartupData()
 {
-	if (CharacterStartupData.IsNull()) return;
+	if (CharacterStartupData.IsNull())
+	{
+		if (ASL_AIController* AIController = Cast<ASL_AIController>(GetController()))
+		{
+			AIController->NotifyStartupAbilitiesReady();
+		}
+
+		return;
+	}
 
 	if (StartupDataStreamableHandle.IsValid())
 	{
@@ -309,6 +321,11 @@ void ASL_EnemyCharacter::InitEnemyStartupData()
 						StrongThis->CharacterAbilitySystemComponent,
 						USL_FunctionLibrary::GetCurrentGameDifficultyAbilityLevel()
 					);
+				}
+
+				if (ASL_AIController* AIController = Cast<ASL_AIController>(StrongThis->GetController()))
+				{
+					AIController->NotifyStartupAbilitiesReady();
 				}
 			}
 		)
@@ -368,6 +385,7 @@ void ASL_EnemyCharacter::HandleDissolveFinished()
 	}
 	
 	bool bAbilityActivated = false;
+
 	if (CharacterAbilitySystemComponent)
 	{
 		bAbilityActivated = CharacterAbilitySystemComponent->TryActivateAbilityByTag(SL_GameplayTags::Enemy_Ability_SpawnStone);
@@ -498,7 +516,7 @@ void ASL_EnemyCharacter::EndVisibleWindow()
 	USL_FunctionLibrary::RemoveGameplayTagFromActorIfFound(this, SL_GameplayTags::Enemy_Cooldown_StayVisible);
 }
 
-bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) const
+bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(TObjectPtr<const AActor> Attacker) const
 {
 	if (!Attacker || BlockChance <= 0.f) return false;
 
@@ -509,7 +527,7 @@ bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(const AActor* Attacker) cons
 	return FMath::FRand() <= BlockChance;
 }
 
-bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
+bool ASL_EnemyCharacter::RespondToIncomingAttack(TObjectPtr<const AActor> Attacker)
 {
 	if (!WantsToBlockIncomingAttack(Attacker)) return false;
 
@@ -545,6 +563,11 @@ bool ASL_EnemyCharacter::RespondToIncomingAttack(const AActor* Attacker)
 
 void ASL_EnemyCharacter::MarkTookDamage()
 {
+	if (ASL_AIController* AIController = Cast<ASL_AIController>(GetController()))
+	{
+		AIController->EnterCombat();
+	}
+
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Shared_Status_Death)) return;
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Attacking)) return;
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Enemy_Status_Blocking)) return;
@@ -557,10 +580,10 @@ void ASL_EnemyCharacter::MarkTookDamage()
 
 	// One mark per hit window, so a combo does not pull them out of the fight on every blow.
 	USL_FunctionLibrary::AddGameplayTagToActorIfNone(this, SL_GameplayTags::Enemy_Status_TookDamage);
-	NextDamageMarkTime = World->GetTimeSeconds() + 2.5f;
+	NextDamageMarkTime = World->GetTimeSeconds() + DamageMarkWindowSeconds;
 }
 
-void ASL_EnemyCharacter::ForceParryRebound(AActor* InstigatorActor)
+void ASL_EnemyCharacter::ForceParryRebound(TObjectPtr<AActor> InstigatorActor)
 {
 	USL_AbilitySystemComponent* AbilitySystemComponent = GetCharacterAbilitySystemComponent();
 

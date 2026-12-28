@@ -21,8 +21,8 @@ ASL_EvadeSilhouette::ASL_EvadeSilhouette()
 }
 
 void ASL_EvadeSilhouette::InitializeFromCharacter(
-	ACharacter* InSourceCharacter,
-	UMaterialInterface* InSilhouetteMaterial,
+	TObjectPtr<ACharacter> InSourceCharacter,
+	TObjectPtr<UMaterialInterface> InSilhouetteMaterial,
 	float InLifeDuration)
 {
 	if (!InSourceCharacter)
@@ -42,7 +42,7 @@ void ASL_EvadeSilhouette::InitializeFromCharacter(
 	SetLifeSpan(FMath::Max(InLifeDuration, 0.01f));
 }
 
-void ASL_EvadeSilhouette::CaptureCharacterMeshes(ACharacter* InSourceCharacter)
+void ASL_EvadeSilhouette::CaptureCharacterMeshes(TObjectPtr<ACharacter> InSourceCharacter)
 {
 	TArray<USkeletalMeshComponent*> SkeletalMeshes;
 	InSourceCharacter->GetComponents<USkeletalMeshComponent>(SkeletalMeshes);
@@ -61,7 +61,7 @@ void ASL_EvadeSilhouette::CaptureCharacterMeshes(ACharacter* InSourceCharacter)
 	}
 }
 
-void ASL_EvadeSilhouette::CaptureWeaponMesh(ACharacter* InSourceCharacter)
+void ASL_EvadeSilhouette::CaptureWeaponMesh(TObjectPtr<ACharacter> InSourceCharacter)
 {
 	ISL_PawnCombatInterface* CombatInterface = Cast<ISL_PawnCombatInterface>(InSourceCharacter);
 
@@ -84,7 +84,7 @@ void ASL_EvadeSilhouette::CaptureWeaponMesh(ACharacter* InSourceCharacter)
 	CaptureStaticMesh(Cast<UStaticMeshComponent>(EquippedWeapon->GetWeaponMesh()));
 }
 
-void ASL_EvadeSilhouette::CaptureSkeletalMesh(USkeletalMeshComponent* SourceMesh)
+void ASL_EvadeSilhouette::CaptureSkeletalMesh(TObjectPtr<USkeletalMeshComponent> SourceMesh)
 {
 	if (!SourceMesh || !SourceMesh->GetSkeletalMeshAsset() || !SourceMesh->IsVisible()) return;
 
@@ -104,7 +104,7 @@ void ASL_EvadeSilhouette::CaptureSkeletalMesh(USkeletalMeshComponent* SourceMesh
 	ApplySilhouetteMaterial(PoseableMesh);
 }
 
-USkeletalMeshComponent* ASL_EvadeSilhouette::GetPoseSourceMesh(USkeletalMeshComponent* SourceMesh) const
+TObjectPtr<USkeletalMeshComponent> ASL_EvadeSilhouette::GetPoseSourceMesh(TObjectPtr<USkeletalMeshComponent> SourceMesh) const
 {
 	if (!SourceMesh) return nullptr;
 
@@ -116,7 +116,7 @@ USkeletalMeshComponent* ASL_EvadeSilhouette::GetPoseSourceMesh(USkeletalMeshComp
 	return SourceMesh;
 }
 
-void ASL_EvadeSilhouette::CaptureStaticMesh(UStaticMeshComponent* SourceMesh)
+void ASL_EvadeSilhouette::CaptureStaticMesh(TObjectPtr<UStaticMeshComponent> SourceMesh)
 {
 	if (!SourceMesh || !SourceMesh->GetStaticMesh() || !SourceMesh->IsVisible()) return;
 
@@ -129,7 +129,7 @@ void ASL_EvadeSilhouette::CaptureStaticMesh(UStaticMeshComponent* SourceMesh)
 	ApplySilhouetteMaterial(StaticMesh);
 }
 
-void ASL_EvadeSilhouette::ApplySilhouetteMaterial(UMeshComponent* MeshComponent) const
+void ASL_EvadeSilhouette::ApplySilhouetteMaterial(TObjectPtr<UMeshComponent> MeshComponent) const
 {
 	if (!MeshComponent || !SilhouetteMaterial) return;
 
@@ -141,7 +141,7 @@ void ASL_EvadeSilhouette::ApplySilhouetteMaterial(UMeshComponent* MeshComponent)
 	}
 }
 
-void ASL_EvadeSilhouette::ConfigureCapturedMesh(UMeshComponent* MeshComponent) const
+void ASL_EvadeSilhouette::ConfigureCapturedMesh(TObjectPtr<UMeshComponent> MeshComponent) const
 {
 	if (!MeshComponent) return;
 
@@ -151,7 +151,7 @@ void ASL_EvadeSilhouette::ConfigureCapturedMesh(UMeshComponent* MeshComponent) c
 	MeshComponent->SetCanEverAffectNavigation(false);
 }
 
-FTransform ASL_EvadeSilhouette::GetRelativeToSource(const USceneComponent* SourceComponent) const
+FTransform ASL_EvadeSilhouette::GetRelativeToSource(TObjectPtr<const USceneComponent> SourceComponent) const
 {
 	if (!SourceComponent) return FTransform::Identity;
 

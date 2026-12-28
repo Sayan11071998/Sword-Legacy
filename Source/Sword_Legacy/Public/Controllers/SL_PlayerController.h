@@ -6,6 +6,8 @@
 #include "Interfaces/SL_LoadingScreenInterface.h"
 #include "SL_PlayerController.generated.h"
 
+class UInputComponent;
+class USL_Widget_Activatable_Base;
 class USL_Widget_PrimaryLayout;
 
 UCLASS()
@@ -23,8 +25,8 @@ public:
 	// Lose And Ending
 	void ShowGameLoseScreen();
 	void ShowGameEnding();
-	void ShowEndingCredits(class USL_Widget_Activatable_Base* ThankYouScreen);
-	void ShowEndingPressAnyKey(class USL_Widget_Activatable_Base* CreditScreen);
+	void ShowEndingCredits(TObjectPtr<USL_Widget_Activatable_Base> ThankYouScreen);
+	void ShowEndingPressAnyKey(TObjectPtr<USL_Widget_Activatable_Base> CreditScreen);
 	
 	// Pause
 	void ToggleGamePause();
@@ -36,8 +38,10 @@ public:
 	
 protected:
 	// ~ Begin APlayerController Interface
+	virtual void SpawnPlayerCameraManager() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnPossess(APawn* aPawn) override;
+	virtual void BuildInputStack(TArray<UInputComponent*>& InputStack) override;
 	// ~ End APlayerController Interface
 
 	// ~ Begin ISL_LoadingScreenInterface
@@ -49,6 +53,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<USL_Widget_PrimaryLayout> PrimaryLayoutWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera")
+	FName DefaultCameraActorTag = FName(TEXT("Default"));
 	
 private:
 	// UI Setup
