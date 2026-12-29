@@ -14,6 +14,7 @@
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Settings/SL_LevelDeveloperSettings.h"
 #include "Subsystems/SL_LoadingScreenSubsystem.h"
+#include "Subsystems/SL_MusicSubsystem.h"
 #include "Subsystems/SL_UISubsystem.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
@@ -249,6 +250,11 @@ void ASL_GameModeBase::HandleLevelCleared()
 	if (bAwaitingGameEnding)
 	{
 		UE_LOG(LogTemp, Display, TEXT("Final level cleared."));
+
+		if (USL_MusicSubsystem* MusicSubsystem = USL_MusicSubsystem::Get(this))
+		{
+			MusicSubsystem->FadeOutMusic();
+		}
 	}
 	else
 	{
@@ -474,6 +480,11 @@ void ASL_GameModeBase::HandlePlayerLost()
 	if (bHasHandledPlayerLost || bHasHandledLevelCleared) return;
 	
 	bHasHandledPlayerLost = true;
+
+	if (USL_MusicSubsystem* MusicSubsystem = USL_MusicSubsystem::Get(this))
+	{
+		MusicSubsystem->FadeOutMusic();
+	}
 
 	if (UWorld* World = GetWorld())
 	{
