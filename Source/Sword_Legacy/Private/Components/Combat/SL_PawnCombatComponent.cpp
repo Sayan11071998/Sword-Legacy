@@ -3,6 +3,7 @@
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
 USL_PawnCombatComponent::USL_PawnCombatComponent()
@@ -149,6 +150,9 @@ void USL_PawnCombatComponent::SweepCollisionBox(UBoxComponent* CollisionBox, boo
 
 		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
 
+		// The death montage still has pawn collision on the mesh and capsule.
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) continue;
+
 		OnHitTargetActor(HitPawn);
 	}
 
@@ -174,6 +178,8 @@ void USL_PawnCombatComponent::CollectAlreadyOverlappingHits(UBoxComponent* Colli
 		if (!HitPawn || HitPawn == OwnerPawn) continue;
 
 		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) continue;
 
 		OnHitTargetActor(HitPawn);
 	}

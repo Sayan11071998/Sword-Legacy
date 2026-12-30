@@ -80,6 +80,8 @@ void USL_PlayerCombatComponent::TrySpeculativeAssistHit()
 
 void USL_PlayerCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
+	if (!HitActor || USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Shared_Status_Death)) return;
+
 	if (OverlappedActors.Contains(HitActor)) return;
 	
 	OverlappedActors.AddUnique(HitActor);
@@ -103,6 +105,8 @@ void USL_PlayerCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 void USL_PlayerCombatComponent::OnWeaponPulledFromTargetActor(AActor* InteractedActor)
 {
+	if (!InteractedActor || USL_FunctionLibrary::NativeDoesActorHaveTag(InteractedActor, SL_GameplayTags::Shared_Status_Death)) return;
+
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 		GetOwningPawn(),
 		SL_GameplayTags::Player_Event_HitPause,

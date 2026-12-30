@@ -123,6 +123,7 @@ void USL_GA_Player_HeavyAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 	);
 
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
+	if (!TargetActor || USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Death)) return;
 
 	if (USL_FunctionLibrary::NotifyEnemyBlockedAttack(GetAvatarActorFromActorInfo(), TargetActor)) return;
 
