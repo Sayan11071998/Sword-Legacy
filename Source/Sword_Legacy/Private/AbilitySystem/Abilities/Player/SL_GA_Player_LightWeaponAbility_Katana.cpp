@@ -81,6 +81,8 @@ void USL_GA_Player_LightWeaponAbility_Katana::OnMeleeHitEventReceived(FGameplayE
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Death)) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	const FActiveGameplayEffectHandle ActiveEffectHandle = NativeApplyEffectSpecHandleToTarget(TargetActor, DamageSpecHandle);
 
 	if (ActiveEffectHandle.WasSuccessfullyApplied())

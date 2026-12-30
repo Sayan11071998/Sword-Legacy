@@ -14,6 +14,7 @@ USL_GA_Enemy_Block::USL_GA_Enemy_Block()
 	AbilityTags.AddTag(SL_GameplayTags::Enemy_Ability_Block);
 
 	ActivationOwnedTags.AddTag(SL_GameplayTags::Enemy_Status_Blocking);
+	ActivationBlockedTags.AddTag(SL_GameplayTags::Enemy_Status_Vanished);
 
 	SuccessfulBlockCueTag = SL_GameplayTags::GameplayCue_Effects_Katana_SuccessfulBlock;
 }

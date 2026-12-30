@@ -117,6 +117,8 @@ void USL_PlayerGameplayAbility::WarnEnemyOfIncomingAttack(AActor* Enemy)
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Enemy, SL_GameplayTags::Shared_Status_Death)) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(Enemy, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	USL_FunctionLibrary::AddGameplayTagToActorIfNone(Enemy, SL_GameplayTags::Enemy_Status_IncomingAttack);
 
 	for (const TWeakObjectPtr<AActor>& WarnedEnemy : WarnedEnemies)
@@ -623,6 +625,8 @@ bool USL_PlayerGameplayAbility::IsEnemyInMeleeWarpRange(const ASL_PlayerCharacte
 	if (!Player || !EnemyCharacter) return false;
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(EnemyCharacter, SL_GameplayTags::Shared_Status_Death)) return false;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(EnemyCharacter, SL_GameplayTags::Enemy_Status_Vanished)) return false;
 
 	return FVector::Dist2D(Player->GetActorLocation(), EnemyCharacter->GetActorLocation()) <= WarpDistance;
 }

@@ -153,6 +153,8 @@ void USL_PawnCombatComponent::SweepCollisionBox(UBoxComponent* CollisionBox, boo
 		// The death montage still has pawn collision on the mesh and capsule.
 		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) continue;
 
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) continue;
+
 		OnHitTargetActor(HitPawn);
 	}
 
@@ -180,6 +182,8 @@ void USL_PawnCombatComponent::CollectAlreadyOverlappingHits(UBoxComponent* Colli
 		if (!USL_FunctionLibrary::IsTargetPawnHostile(OwnerPawn, HitPawn)) continue;
 
 		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) continue;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) continue;
 
 		OnHitTargetActor(HitPawn);
 	}

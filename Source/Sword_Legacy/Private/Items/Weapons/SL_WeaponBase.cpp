@@ -93,6 +93,8 @@ void ASL_WeaponBase::OnCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedC
 
 		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) return;
 
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 		OnWeaponHitTarget.ExecuteIfBound(OtherActor);
 	}
 }
@@ -108,6 +110,8 @@ void ASL_WeaponBase::OnCollisionBoxEndOverlap(UPrimitiveComponent* OverlappedCom
 		if (!USL_FunctionLibrary::IsTargetPawnHostile(WeaponOwningPawn, HitPawn)) return;
 
 		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) return;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) return;
 
 		OnWeaponPulledFromTarget.ExecuteIfBound(OtherActor);
 	}

@@ -114,6 +114,8 @@ void USL_GA_Player_HeavyWeaponAbility_Katana::OnAOEEventReceived(FGameplayEventD
 
 		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) continue;
 
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) continue;
+
 		const FActiveGameplayEffectHandle ActiveEffectHandle = NativeApplyEffectSpecHandleToTarget(HitPawn, DamageSpecHandle);
 
 		if (!ActiveEffectHandle.WasSuccessfullyApplied()) continue;

@@ -33,6 +33,8 @@ void USL_PlayerCombatComponent::TrySpeculativeAssistHit()
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(AssistTarget, SL_GameplayTags::Shared_Status_Death)) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(AssistTarget, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	float OwnerRadius = 42.f;
 	float TargetRadius = 42.f;
 
@@ -82,6 +84,8 @@ void USL_PlayerCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
 	if (!HitActor || USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Shared_Status_Death)) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	if (OverlappedActors.Contains(HitActor)) return;
 	
 	OverlappedActors.AddUnique(HitActor);
@@ -106,6 +110,8 @@ void USL_PlayerCombatComponent::OnHitTargetActor(AActor* HitActor)
 void USL_PlayerCombatComponent::OnWeaponPulledFromTargetActor(AActor* InteractedActor)
 {
 	if (!InteractedActor || USL_FunctionLibrary::NativeDoesActorHaveTag(InteractedActor, SL_GameplayTags::Shared_Status_Death)) return;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(InteractedActor, SL_GameplayTags::Enemy_Status_Vanished)) return;
 
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 		GetOwningPawn(),

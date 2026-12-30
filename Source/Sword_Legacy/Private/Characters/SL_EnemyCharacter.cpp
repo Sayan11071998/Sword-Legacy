@@ -465,6 +465,21 @@ void ASL_EnemyCharacter::SetVanished(bool bInVanished)
 			Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 
+		// Hidden mesh and weapon stay queryable unless collision is turned off with the body.
+		if (EnemyCombatComponent)
+		{
+			if (ASL_WeaponBase* EquippedWeapon = EnemyCombatComponent->GetCharacterCurrentEquippedWeapon())
+			{
+				EnemyCombatComponent->ToggleWeaponCollision(false, ESL_ToggleDamageType::CurrentEquippedWeapon);
+				EquippedWeapon->SetActorEnableCollision(false);
+			}
+
+			EnemyCombatComponent->ToggleWeaponCollision(false, ESL_ToggleDamageType::LeftHand);
+			EnemyCombatComponent->ToggleWeaponCollision(false, ESL_ToggleDamageType::RightHand);
+		}
+
+		SetActorEnableCollision(false);
+
 		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 		{
 			Movement->StopMovementImmediately();
@@ -482,11 +497,21 @@ void ASL_EnemyCharacter::SetVanished(bool bInVanished)
 
 	ApplyDissolveAmount(0.f);
 
+	SetActorEnableCollision(true);
+
 	if (bHasSavedCapsuleCollision)
 	{
 		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
 		{
 			Capsule->SetCollisionEnabled(SavedCapsuleCollision);
+		}
+	}
+
+	if (EnemyCombatComponent)
+	{
+		if (ASL_WeaponBase* EquippedWeapon = EnemyCombatComponent->GetCharacterCurrentEquippedWeapon())
+		{
+			EquippedWeapon->SetActorEnableCollision(true);
 		}
 	}
 
@@ -521,6 +546,8 @@ bool ASL_EnemyCharacter::WantsToBlockIncomingAttack(TObjectPtr<const AActor> Att
 	if (!Attacker || BlockChance <= 0.f) return false;
 
 	if (USL_FunctionLibrary::NativeDoesActorHaveTag(const_cast<ASL_EnemyCharacter*>(this), SL_GameplayTags::Shared_Status_Death)) return false;
+
+	if (bIsVanished) return false;
 
 	if (FVector::Dist2D(GetActorLocation(), Attacker->GetActorLocation()) > DefenseDistance) return false;
 
