@@ -67,14 +67,7 @@ void USL_MusicSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-void USL_MusicSubsystem::FadeOutMusic()
-{
-	bMusicStopped = true;
-
-	FadeComponent(CurrentMusic.Get(), 2.f);
-	CurrentMusic.Reset();
-}
-
+// Map Load
 void USL_MusicSubsystem::HandleGameplayReady()
 {
 	if (bMusicStopped) return;
@@ -85,12 +78,22 @@ void USL_MusicSubsystem::HandleGameplayReady()
 void USL_MusicSubsystem::HandleMapPreLoad(const FString& MapName)
 {
 	FadeOutMusic();
+
 	bMusicStopped = false;
 }
 
 void USL_MusicSubsystem::HandleWorldBeginTearDown(UWorld* World)
 {
 	StopMusicInWorld(World);
+}
+
+// Playback
+void USL_MusicSubsystem::FadeOutMusic()
+{
+	bMusicStopped = true;
+
+	FadeComponent(CurrentMusic.Get(), 2.f);
+	CurrentMusic.Reset();
 }
 
 void USL_MusicSubsystem::StartLevelMusic()
@@ -100,7 +103,7 @@ void USL_MusicSubsystem::StartLevelMusic()
 	PlayMusic(ResolveLevelMusic());
 }
 
-void USL_MusicSubsystem::PlayMusic(USoundBase* Music)
+void USL_MusicSubsystem::PlayMusic(TObjectPtr<USoundBase> Music)
 {
 	if (!Music) return;
 
@@ -133,7 +136,7 @@ void USL_MusicSubsystem::PlayMusic(USoundBase* Music)
 	CurrentMusic = NewMusic;
 }
 
-void USL_MusicSubsystem::FadeComponent(UAudioComponent* AudioComponent, float FadeSeconds)
+void USL_MusicSubsystem::FadeComponent(TObjectPtr<UAudioComponent> AudioComponent, float FadeSeconds)
 {
 	if (!AudioComponent || !AudioComponent->IsPlaying()) return;
 
@@ -146,7 +149,7 @@ void USL_MusicSubsystem::FadeComponent(UAudioComponent* AudioComponent, float Fa
 	AudioComponent->FadeOut(FadeSeconds, 0.f);
 }
 
-void USL_MusicSubsystem::StopMusicInWorld(UWorld* World)
+void USL_MusicSubsystem::StopMusicInWorld(TObjectPtr<UWorld> World)
 {
 	if (!World) return;
 
@@ -157,7 +160,7 @@ void USL_MusicSubsystem::StopMusicInWorld(UWorld* World)
 	}
 }
 
-USoundBase* USL_MusicSubsystem::ResolveLevelMusic() const
+TObjectPtr<USoundBase> USL_MusicSubsystem::ResolveLevelMusic() const
 {
 	const UWorld* World = GetWorld();
 
@@ -192,7 +195,7 @@ USoundBase* USL_MusicSubsystem::ResolveLevelMusic() const
 	return nullptr;
 }
 
-USoundBase* USL_MusicSubsystem::LoadMusic(const FSoftObjectPath& Music) const
+TObjectPtr<USoundBase> USL_MusicSubsystem::LoadMusic(const FSoftObjectPath& Music) const
 {
 	if (!Music.IsValid()) return nullptr;
 

@@ -22,21 +22,23 @@ public:
 	virtual void Deinitialize() override;
 	// ~ End USubsystem Interface
 
+	// Playback
 	void FadeOutMusic();
 
 private:
-	// Playback
+	// Map Load
 	void HandleGameplayReady();
 	void HandleMapPreLoad(const FString& MapName);
 	void HandleWorldBeginTearDown(UWorld* World);
 
+	// Playback
 	void StartLevelMusic();
-	void PlayMusic(USoundBase* Music);
-	void FadeComponent(UAudioComponent* AudioComponent, float FadeSeconds);
-	void StopMusicInWorld(UWorld* World);
+	void PlayMusic(TObjectPtr<USoundBase> Music);
+	void FadeComponent(TObjectPtr<UAudioComponent> AudioComponent, float FadeSeconds);
+	void StopMusicInWorld(TObjectPtr<UWorld> World);
 
-	USoundBase* ResolveLevelMusic() const;
-	USoundBase* LoadMusic(const FSoftObjectPath& Music) const;
+	TObjectPtr<USoundBase> ResolveLevelMusic() const;
+	TObjectPtr<USoundBase> LoadMusic(const FSoftObjectPath& Music) const;
 
 	bool IsReadyToPlay() const;
 
