@@ -38,8 +38,6 @@ private:
 	
 	void OnListViewListDataModified(USL_ListDataObject_Base* ModifiedData, ESL_OptionsListDataModifyReason ModifyReason);
 	
-	FString TryGetEntryWidgetClassName(TObjectPtr<UObject> InOwningListItem) const;
-	
 	UFUNCTION()
 	void OnOptionsTabSelected(FName TabID);
 	

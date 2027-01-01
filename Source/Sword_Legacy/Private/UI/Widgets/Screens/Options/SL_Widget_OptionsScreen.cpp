@@ -147,16 +147,13 @@ void USL_Widget_OptionsScreen::OnListViewItemHovered(UObject* InHoveredItem, boo
 	
 	if (bWasHovered)
 	{
-		DetailsView_ListEntryInfo->UpdateDetailsViewInfo(
-			CastChecked<USL_ListDataObject_Base>(InHoveredItem),
-			TryGetEntryWidgetClassName(InHoveredItem)
-		);
+		DetailsView_ListEntryInfo->UpdateDetailsViewInfo(CastChecked<USL_ListDataObject_Base>(InHoveredItem));
 	}
 	else
 	{
 		if (USL_ListDataObject_Base* SelectedItem = CommonListView_OptionsList->GetSelectedItem<USL_ListDataObject_Base>())
 		{
-			DetailsView_ListEntryInfo->UpdateDetailsViewInfo(SelectedItem, TryGetEntryWidgetClassName(SelectedItem));
+			DetailsView_ListEntryInfo->UpdateDetailsViewInfo(SelectedItem);
 		}
 	}
 }
@@ -165,10 +162,7 @@ void USL_Widget_OptionsScreen::OnListViewItemSelected(UObject* InSelectedItem)
 {
 	if (!InSelectedItem) return;
 	
-	DetailsView_ListEntryInfo->UpdateDetailsViewInfo(
-		CastChecked<USL_ListDataObject_Base>(InSelectedItem),
-		TryGetEntryWidgetClassName(InSelectedItem)	
-	);
+	DetailsView_ListEntryInfo->UpdateDetailsViewInfo(CastChecked<USL_ListDataObject_Base>(InSelectedItem));
 }
 
 void USL_Widget_OptionsScreen::OnListViewListDataModified(USL_ListDataObject_Base* ModifiedData,
@@ -197,16 +191,6 @@ void USL_Widget_OptionsScreen::OnListViewListDataModified(USL_ListDataObject_Bas
 	{
 		RemoveActionBinding(ResetActionHandle);
 	}
-}
-
-FString USL_Widget_OptionsScreen::TryGetEntryWidgetClassName(TObjectPtr<UObject> InOwningListItem) const
-{
-	if (UUserWidget* FoundEntryWidget = CommonListView_OptionsList->GetEntryWidgetFromItem(InOwningListItem))
-	{
-		return FoundEntryWidget->GetClass()->GetName();
-	}
-	
-	return TEXT("Entry Widget Not Valid");
 }
 
 void USL_Widget_OptionsScreen::OnOptionsTabSelected(FName TabID)
