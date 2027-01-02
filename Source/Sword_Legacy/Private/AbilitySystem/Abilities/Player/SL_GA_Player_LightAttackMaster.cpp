@@ -129,6 +129,10 @@ void USL_GA_Player_LightAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
 	if (!TargetActor || !DamageSpecHandle.IsValid()) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Death)) return;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	if (USL_FunctionLibrary::NotifyEnemyBlockedAttack(GetAvatarActorFromActorInfo(), TargetActor)) return;
 
 	if (WeaponHitSoundGameplayCueTag.IsValid())
@@ -141,6 +145,8 @@ void USL_GA_Player_LightAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 	
 	if (ActiveEffectHandle.WasSuccessfullyApplied())
 	{
+		CombatComponent->SpawnHitBloodEffect(TargetActor);
+
 		FGameplayEventData HitReactPayload;
 		HitReactPayload.Instigator = GetAvatarActorFromActorInfo();
 		HitReactPayload.Target = TargetActor;

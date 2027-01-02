@@ -44,6 +44,7 @@ public:
 	void CaptureFixedCombatCamera();
 	void SetFixedCombatCameraLookAt(const FVector& LookAtLocation);
 	void ClearFixedCombatCamera();
+	void SetGameplayCameraActive(bool bActive);
 
 	// Hard lock, then melee assist, then cone soft-lock.
 	TObjectPtr<AActor> FindCombatCameraFocusTarget() const;

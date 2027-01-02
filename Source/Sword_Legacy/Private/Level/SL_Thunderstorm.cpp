@@ -47,10 +47,12 @@ void ASL_Thunderstorm::BeginPlay()
 		SkyMaterial = Sky->GetStaticMeshComponent()->CreateDynamicMaterialInstance(0);
 	}
 
-	if (IsValid(FlashLight) && FlashLight->GetComponent())
+	UDirectionalLightComponent* Light = IsValid(FlashLight) ? Cast<UDirectionalLightComponent>(FlashLight->GetLightComponent()) : nullptr;
+
+	if (Light)
 	{
-		BaseLightIntensity = FlashLight->GetComponent()->Intensity;
-		BaseLightColor = FlashLight->GetComponent()->GetLightColor();
+		BaseLightIntensity = Light->Intensity;
+		BaseLightColor = Light->GetLightColor();
 	}
 
 	UGameInstance* GameInstance = GetGameInstance();
@@ -146,9 +148,10 @@ void ASL_Thunderstorm::UpdateFlash()
 		SkyMaterial->SetScalarParameterValue(SkyFlashParameter, Strength);
 	}
 
-	if (IsValid(FlashLight) && FlashLight->GetComponent())
+	UDirectionalLightComponent* Light = IsValid(FlashLight) ? Cast<UDirectionalLightComponent>(FlashLight->GetLightComponent()) : nullptr;
+
+	if (Light)
 	{
-		UDirectionalLightComponent* Light = FlashLight->GetComponent();
 		Light->SetIntensity(BaseLightIntensity + FlashIntensity * Strength);
 		Light->SetLightColor(FMath::Lerp(BaseLightColor, FlashColor, Strength));
 	}
@@ -166,10 +169,12 @@ void ASL_Thunderstorm::EndFlash()
 		SkyMaterial->SetScalarParameterValue(SkyFlashParameter, 0.f);
 	}
 
-	if (IsValid(FlashLight) && FlashLight->GetComponent())
+	UDirectionalLightComponent* Light = IsValid(FlashLight) ? Cast<UDirectionalLightComponent>(FlashLight->GetLightComponent()) : nullptr;
+
+	if (Light)
 	{
-		FlashLight->GetComponent()->SetIntensity(BaseLightIntensity);
-		FlashLight->GetComponent()->SetLightColor(BaseLightColor);
+		Light->SetIntensity(BaseLightIntensity);
+		Light->SetLightColor(BaseLightColor);
 	}
 
 	for (AActor* Bolt : LightningBolts)

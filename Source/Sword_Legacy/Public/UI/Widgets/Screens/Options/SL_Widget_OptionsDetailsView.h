@@ -15,7 +15,7 @@ class SWORD_LEGACY_API USL_Widget_OptionsDetailsView : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void UpdateDetailsViewInfo(TObjectPtr<USL_ListDataObject_Base> InDataObject, const FString& InEntryWidgetClassName = FString());
+	void UpdateDetailsViewInfo(TObjectPtr<USL_ListDataObject_Base> InDataObject);
 	void ClearDetailsViewInfo();
 	
 protected:

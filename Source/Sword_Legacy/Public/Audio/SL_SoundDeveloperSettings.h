@@ -27,4 +27,17 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Sound Mix", meta = (AllowedClasses = "/Script/Engine.SoundMix"))
 	FSoftObjectPath DefaultSoundMix;
+
+	// Music
+	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (AllowedClasses = "/Script/Engine.SoundBase"))
+	FSoftObjectPath MainMenuMusic;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (AllowedClasses = "/Script/Engine.SoundBase"))
+	FSoftObjectPath AshenPassageMusic;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (AllowedClasses = "/Script/Engine.SoundBase"))
+	FSoftObjectPath ThroneOfAshMusic;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (AllowedClasses = "/Script/Engine.SoundBase"))
+	FSoftObjectPath RuinedCourtyardMusic;
 };

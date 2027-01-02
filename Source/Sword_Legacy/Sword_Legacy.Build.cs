@@ -24,6 +24,8 @@ public class Sword_Legacy : ModuleRules
 			"AIModule",
 			"MotionWarping",
 			"GameplayCameras",
+			"LevelSequence",
+			"MovieScene",
 			"NavigationSystem",
 			"CommonUI",
 			"DeveloperSettings",

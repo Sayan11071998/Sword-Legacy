@@ -183,6 +183,8 @@ void USL_EnemyCombatComponent::TrySpeculativeAssistHit()
 
 void USL_EnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
+	if (!HitActor || USL_FunctionLibrary::NativeDoesActorHaveTag(HitActor, SL_GameplayTags::Shared_Status_Death)) return;
+
 	if (OverlappedActors.Contains(HitActor)) return;
 	
 	OverlappedActors.AddUnique(HitActor);

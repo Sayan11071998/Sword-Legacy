@@ -5,6 +5,8 @@
 #include "Characters/SL_EnemyCharacter.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "GameplayTags/SL_GameplayTags.h"
+#include "Utilities/SL_FunctionLibrary.h"
 
 void USL_AN_IncomingAttackWarning::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
@@ -65,6 +67,8 @@ void USL_AN_IncomingAttackWarning::Notify(USkeletalMeshComponent* MeshComp, UAni
 		ASL_EnemyCharacter* Enemy = Cast<ASL_EnemyCharacter>(Overlap.GetActor());
 
 		if (!Enemy) continue;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(Enemy, SL_GameplayTags::Enemy_Status_Vanished)) continue;
 
 		if (AttackAbility)
 		{

@@ -194,6 +194,8 @@ bool USL_FunctionLibrary::IsEnemyBlockingAttack(AActor* InAttacker, AActor* InDe
 
 	if (!NativeDoesActorHaveTag(InDefender, SL_GameplayTags::Enemy_Status_Blocking)) return false;
 
+	if (NativeDoesActorHaveTag(InDefender, SL_GameplayTags::Enemy_Status_Vanished)) return false;
+
 	return IsValidBlock(InAttacker, InDefender);
 }
 

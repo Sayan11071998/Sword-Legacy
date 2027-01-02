@@ -3,6 +3,7 @@
 #include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
 ASL_WeaponBase::ASL_WeaponBase()
@@ -88,10 +89,13 @@ void ASL_WeaponBase::OnCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedC
 	
 	if (APawn* HitPawn = Cast<APawn>(OtherActor))
 	{
-		if (USL_FunctionLibrary::IsTargetPawnHostile(WeaponOwningPawn, HitPawn))
-		{
-			OnWeaponHitTarget.ExecuteIfBound(OtherActor);
-		}
+		if (!USL_FunctionLibrary::IsTargetPawnHostile(WeaponOwningPawn, HitPawn)) return;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) return;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
+		OnWeaponHitTarget.ExecuteIfBound(OtherActor);
 	}
 }
 
@@ -103,9 +107,12 @@ void ASL_WeaponBase::OnCollisionBoxEndOverlap(UPrimitiveComponent* OverlappedCom
 	
 	if (APawn* HitPawn = Cast<APawn>(OtherActor))
 	{
-		if (USL_FunctionLibrary::IsTargetPawnHostile(WeaponOwningPawn, HitPawn))
-		{
-			OnWeaponPulledFromTarget.ExecuteIfBound(OtherActor);
-		}
+		if (!USL_FunctionLibrary::IsTargetPawnHostile(WeaponOwningPawn, HitPawn)) return;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Shared_Status_Death)) return;
+
+		if (USL_FunctionLibrary::NativeDoesActorHaveTag(HitPawn, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
+		OnWeaponPulledFromTarget.ExecuteIfBound(OtherActor);
 	}
 }

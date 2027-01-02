@@ -14,6 +14,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameplayCameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -21,6 +22,7 @@
 #include "Input/SL_DataAsset_InputConfig.h"
 #include "Input/SL_EnhancedInputComponent.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Level/SL_BossArena.h"
 #include "Settings/SL_GameUserSettings.h"
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "Utilities/SL_FunctionLibrary.h"
@@ -208,6 +210,20 @@ void ASL_PlayerCharacter::ClearFixedCombatCamera()
 	bHasFixedCombatCameraLookAt = false;
 	FixedCombatCameraTransform = FTransform::Identity;
 	FixedCombatCameraLookAt = FVector::ZeroVector;
+}
+
+void ASL_PlayerCharacter::SetGameplayCameraActive(bool bActive)
+{
+	if (!GameplayCamera) return;
+
+	if (bActive)
+	{
+		GameplayCamera->Activate();
+	}
+	else
+	{
+		GameplayCamera->Deactivate();
+	}
 }
 
 void ASL_PlayerCharacter::AddCameraActionState(const FGameplayTag& InActionState)
@@ -539,6 +555,17 @@ void ASL_PlayerCharacter::Input_PickupStonesStarted(const FInputActionValue& Inp
 
 void ASL_PlayerCharacter::Input_AbilityInputPressed(FGameplayTag InInputTag)
 {
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(this, SL_GameplayTags::Player_Status_PresentationLock))
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<ASL_BossArena> Iterator(World); Iterator; ++Iterator)
+			{
+				if (Iterator->TrySkipIntro(this, InInputTag)) return;
+			}
+		}
+	}
+
 	CharacterAbilitySystemComponent->OnAbilityInputPressed(InInputTag);
 }
 

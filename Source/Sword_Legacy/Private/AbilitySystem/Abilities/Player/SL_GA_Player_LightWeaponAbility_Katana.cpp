@@ -3,6 +3,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "Utilities/SL_FunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "Components/UI/SL_PlayerUIComponent.h"
@@ -78,10 +79,16 @@ void USL_GA_Player_LightWeaponAbility_Katana::OnMeleeHitEventReceived(FGameplayE
 	AActor* TargetActor = const_cast<AActor*>(Payload.Target.Get());
 	if (!TargetActor || !DamageSpecHandle.IsValid()) return;
 
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Shared_Status_Death)) return;
+
+	if (USL_FunctionLibrary::NativeDoesActorHaveTag(TargetActor, SL_GameplayTags::Enemy_Status_Vanished)) return;
+
 	const FActiveGameplayEffectHandle ActiveEffectHandle = NativeApplyEffectSpecHandleToTarget(TargetActor, DamageSpecHandle);
 
 	if (ActiveEffectHandle.WasSuccessfullyApplied())
 	{
+		CombatComponent->SpawnHitBloodEffect(TargetActor);
+
 		if (WeaponHitSoundGameplayCueTag.IsValid())
 		{
 			FGameplayEffectContextHandle ContextHandle = DamageSpecHandle.Data->GetContext();

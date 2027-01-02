@@ -4,8 +4,7 @@
 #include "CommonTextBlock.h"
 #include "UI/Options/Data/ListDataObjects/SL_ListDataObject_Base.h"
 
-void USL_Widget_OptionsDetailsView::UpdateDetailsViewInfo(TObjectPtr<USL_ListDataObject_Base> InDataObject,
-	const FString& InEntryWidgetClassName)
+void USL_Widget_OptionsDetailsView::UpdateDetailsViewInfo(TObjectPtr<USL_ListDataObject_Base> InDataObject)
 {
 	if (!InDataObject) return;
 	
@@ -22,13 +21,8 @@ void USL_Widget_OptionsDetailsView::UpdateDetailsViewInfo(TObjectPtr<USL_ListDat
 	}
 	
 	CommonRichText_Description->SetText(InDataObject->GetDescriptionRichText());
-	
-	const FString DynamicDetails = FString::Printf(
-		TEXT("Data Object Class: <Bold>%s</>\n\nEntry Widget Class: <Bold>%s</>"),
-		*InDataObject->GetClass()->GetName(),
-		*InEntryWidgetClassName
-	);
-	CommonRichText_DynamicDetails->SetText(FText::FromString(DynamicDetails));
+	CommonRichText_DynamicDetails->SetText(FText::GetEmpty());
+	CommonRichText_DynamicDetails->SetVisibility(ESlateVisibility::Collapsed);
 	
 	CommonRichText_DisabledReason->SetText(
 		InDataObject->IsDataCurrentlyEditable() ? FText::GetEmpty() : InDataObject->GetDisabledRichText()
@@ -41,6 +35,7 @@ void USL_Widget_OptionsDetailsView::ClearDetailsViewInfo()
 	CommonLazyImage_DescriptionImage->SetVisibility(ESlateVisibility::Collapsed);
 	CommonRichText_Description->SetText(FText::GetEmpty());
 	CommonRichText_DynamicDetails->SetText(FText::GetEmpty());
+	CommonRichText_DynamicDetails->SetVisibility(ESlateVisibility::Collapsed);
 	CommonRichText_DisabledReason->SetText(FText::GetEmpty());
 }
 

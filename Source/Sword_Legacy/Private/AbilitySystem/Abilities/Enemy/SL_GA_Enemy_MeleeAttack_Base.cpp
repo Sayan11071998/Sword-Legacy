@@ -5,8 +5,10 @@
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/SL_BaseCharacter.h"
+#include "Characters/SL_PlayerCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/Combat/SL_EnemyCombatComponent.h"
+#include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "GameplayTags/SL_GameplayTags.h"
 #include "Utilities/SL_FunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
@@ -136,6 +138,14 @@ void USL_GA_Enemy_MeleeAttack_Base::HandleApplyDamage(FGameplayEventData Payload
 			const FActiveGameplayEffectHandle ActiveHandle = NativeApplyEffectSpecHandleToTarget(TargetActor, DamageSpecHandle);
 			
 			if (!ActiveHandle.WasSuccessfullyApplied()) return;
+
+			if (ASL_PlayerCharacter* PlayerCharacter = Cast<ASL_PlayerCharacter>(TargetActor))
+			{
+				if (USL_PlayerCombatComponent* PlayerCombatComponent = PlayerCharacter->GetPlayerCombatComponent())
+				{
+					PlayerCombatComponent->SpawnReceivedHitBloodEffect(GetAvatarActorFromActorInfo());
+				}
+			}
 
 			if (WeaponHitSoundGameplayCueTag.IsValid())
 			{
