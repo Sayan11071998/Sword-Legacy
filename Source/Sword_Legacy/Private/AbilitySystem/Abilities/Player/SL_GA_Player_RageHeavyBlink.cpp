@@ -418,6 +418,8 @@ void USL_GA_Player_RageHeavyBlink::ApplyBlinkDamage(TObjectPtr<AActor> Target)
 	
 	if (!ActiveEffectHandle.WasSuccessfullyApplied()) return;
 
+	CombatComponent->SpawnHitBloodEffect(Target);
+
 	FGameplayEventData HitReactPayload;
 	HitReactPayload.Instigator = GetAvatarActorFromActorInfo();
 	HitReactPayload.Target = Target;

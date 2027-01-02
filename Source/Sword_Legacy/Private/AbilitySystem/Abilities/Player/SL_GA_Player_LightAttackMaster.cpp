@@ -145,6 +145,8 @@ void USL_GA_Player_LightAttackMaster::OnMeleeHitEventReceived(FGameplayEventData
 	
 	if (ActiveEffectHandle.WasSuccessfullyApplied())
 	{
+		CombatComponent->SpawnHitBloodEffect(TargetActor);
+
 		FGameplayEventData HitReactPayload;
 		HitReactPayload.Instigator = GetAvatarActorFromActorInfo();
 		HitReactPayload.Target = TargetActor;

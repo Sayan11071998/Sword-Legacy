@@ -5,6 +5,7 @@
 #include "SL_PlayerCombatComponent.generated.h"
 
 class ASL_PlayerWeapon;
+class UNiagaraSystem;
 
 UCLASS()
 class SWORD_LEGACY_API USL_PlayerCombatComponent : public USL_PawnCombatComponent
@@ -22,6 +23,8 @@ public:
 	// ~ End USL_PawnCombatComponent Interface
 
 	void SetMeleeHitAssistTarget(AActor* Target);
+
+	void SpawnHitBloodEffect(TObjectPtr<AActor> TargetActor);
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	ASL_PlayerWeapon* GetPlayerCarriedWeaponByTag(FGameplayTag InWeaponTag) const;
@@ -38,6 +41,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|MeleeHit", meta = (ClampMin = "0"))
 	float MeleeHitAssistExtraRange = 35.f;
+
+	// Blood
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Blood")
+	TObjectPtr<UNiagaraSystem> BloodHitFX;
 
 private:
 	// Assist Hit

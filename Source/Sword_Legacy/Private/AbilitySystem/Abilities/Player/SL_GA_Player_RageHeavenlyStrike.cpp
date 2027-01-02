@@ -431,6 +431,8 @@ void USL_GA_Player_RageHeavenlyStrike::ApplyStrikeDamage(AActor* Target)
 
 	if (!ActiveEffectHandle.WasSuccessfullyApplied()) return;
 
+	CombatComponent->SpawnHitBloodEffect(Target);
+
 	FGameplayEventData HitReactPayload;
 	HitReactPayload.Instigator = GetAvatarActorFromActorInfo();
 	HitReactPayload.Target = Target;

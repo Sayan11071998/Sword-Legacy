@@ -4,6 +4,9 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "GameplayTags/SL_GameplayTags.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Settings/SL_GameUserSettings.h"
 #include "Utilities/SL_FunctionLibrary.h"
 
 void USL_PlayerCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -18,6 +21,52 @@ void USL_PlayerCombatComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 void USL_PlayerCombatComponent::SetMeleeHitAssistTarget(AActor* Target)
 {
 	MeleeHitAssistTarget = Target;
+}
+
+void USL_PlayerCombatComponent::SpawnHitBloodEffect(TObjectPtr<AActor> TargetActor)
+{
+	AActor* Target = TargetActor.Get();
+	APawn* OwnerPawn = GetOwningPawn();
+
+	if (!BloodHitFX || !Target || !OwnerPawn) return;
+
+	const USL_GameUserSettings* GameUserSettings = USL_GameUserSettings::Get();
+
+	if (GameUserSettings && !GameUserSettings->GetShowBloodEffects()) return;
+
+	FVector Direction = (OwnerPawn->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal();
+
+	if (Direction.IsNearlyZero())
+	{
+		Direction = -Target->GetActorForwardVector();
+	}
+
+	FVector ImpactPoint = Target->GetActorLocation();
+
+	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	{
+		if (const UCapsuleComponent* Capsule = TargetCharacter->GetCapsuleComponent())
+		{
+			ImpactPoint += Direction * Capsule->GetScaledCapsuleRadius();
+		}
+		else
+		{
+			ImpactPoint += Direction * 40.f;
+		}
+	}
+	else
+	{
+		ImpactPoint += Direction * 40.f;
+	}
+
+	ImpactPoint.Z += 50.f;
+
+	UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		GetWorld(),
+		BloodHitFX,
+		ImpactPoint,
+		(-Direction).Rotation()
+	);
 }
 
 void USL_PlayerCombatComponent::TrySpeculativeAssistHit()

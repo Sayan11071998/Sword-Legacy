@@ -120,6 +120,8 @@ void USL_GA_Player_HeavyWeaponAbility_Katana::OnAOEEventReceived(FGameplayEventD
 
 		if (!ActiveEffectHandle.WasSuccessfullyApplied()) continue;
 
+		CombatComponent->SpawnHitBloodEffect(HitPawn);
+
 		FGameplayEventData HitReactPayload;
 		HitReactPayload.Instigator = PlayerCharacter;
 		HitReactPayload.Target = HitPawn;

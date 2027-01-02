@@ -87,6 +87,8 @@ void USL_GA_Player_LightWeaponAbility_Katana::OnMeleeHitEventReceived(FGameplayE
 
 	if (ActiveEffectHandle.WasSuccessfullyApplied())
 	{
+		CombatComponent->SpawnHitBloodEffect(TargetActor);
+
 		if (WeaponHitSoundGameplayCueTag.IsValid())
 		{
 			FGameplayEffectContextHandle ContextHandle = DamageSpecHandle.Data->GetContext();
