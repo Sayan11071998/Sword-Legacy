@@ -4,8 +4,6 @@
 #include "AbilitySystem/Abilities/SL_PlayerGameplayAbility.h"
 #include "SL_GA_Player_HitReact.generated.h"
 
-class UNiagaraSystem;
-
 UCLASS()
 class SWORD_LEGACY_API USL_GA_Player_HitReact : public USL_PlayerGameplayAbility
 {
@@ -35,9 +33,6 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Hit React")
 	TObjectPtr<UAnimMontage> BackHitReactMontage;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Hit React")
-	TObjectPtr<UNiagaraSystem> BloodSplashFX;
 
 private:
 	UFUNCTION()

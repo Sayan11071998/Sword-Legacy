@@ -25,6 +25,8 @@ public:
 	void SetMeleeHitAssistTarget(AActor* Target);
 
 	void SpawnHitBloodEffect(TObjectPtr<AActor> TargetActor);
+
+	void SpawnReceivedHitBloodEffect(TObjectPtr<AActor> Attacker);
 	
 	UFUNCTION(BlueprintCallable, Category = "Pawn|Combat")
 	ASL_PlayerWeapon* GetPlayerCarriedWeaponByTag(FGameplayTag InWeaponTag) const;
@@ -46,9 +48,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Blood")
 	TObjectPtr<UNiagaraSystem> BloodHitFX;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Blood")
+	TObjectPtr<UNiagaraSystem> BloodReceivedFX;
+
 private:
 	// Assist Hit
 	void TrySpeculativeAssistHit();
+
+	void SpawnBloodEffect(TObjectPtr<UNiagaraSystem> BloodFX, TObjectPtr<AActor> Victim, TObjectPtr<AActor> Attacker);
 
 	TWeakObjectPtr<AActor> MeleeHitAssistTarget;
 

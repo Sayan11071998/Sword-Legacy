@@ -9,7 +9,9 @@
 #include "NiagaraFunctionLibrary.h"
 #include "Sound/SoundBase.h"
 #include "Components/AudioComponent.h"
+#include "Characters/SL_PlayerCharacter.h"
 #include "Components/Combat/SL_PawnCombatComponent.h"
+#include "Components/Combat/SL_PlayerCombatComponent.h"
 #include "Items/Weapons/SL_WeaponBase.h"
 
 ASL_ProjectileBase::ASL_ProjectileBase()
@@ -189,6 +191,14 @@ void ASL_ProjectileBase::HandleApplyProjectileDamage(TObjectPtr<APawn> InHitPawn
 	
 	if (bWasApplied)
 	{
+		if (ASL_PlayerCharacter* PlayerCharacter = Cast<ASL_PlayerCharacter>(InHitPawn.Get()))
+		{
+			if (USL_PlayerCombatComponent* PlayerCombatComponent = PlayerCharacter->GetPlayerCombatComponent())
+			{
+				PlayerCombatComponent->SpawnReceivedHitBloodEffect(GetInstigator());
+			}
+		}
+
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			InHitPawn,
 			SL_GameplayTags::Shared_Event_HitReact,

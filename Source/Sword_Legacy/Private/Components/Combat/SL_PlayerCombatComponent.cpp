@@ -25,27 +25,38 @@ void USL_PlayerCombatComponent::SetMeleeHitAssistTarget(AActor* Target)
 
 void USL_PlayerCombatComponent::SpawnHitBloodEffect(TObjectPtr<AActor> TargetActor)
 {
-	AActor* Target = TargetActor.Get();
-	APawn* OwnerPawn = GetOwningPawn();
+	SpawnBloodEffect(BloodHitFX, TargetActor, GetOwningPawn());
+}
 
-	if (!BloodHitFX || !Target || !OwnerPawn) return;
+void USL_PlayerCombatComponent::SpawnReceivedHitBloodEffect(TObjectPtr<AActor> Attacker)
+{
+	SpawnBloodEffect(BloodReceivedFX, GetOwningPawn(), Attacker);
+}
+
+void USL_PlayerCombatComponent::SpawnBloodEffect(TObjectPtr<UNiagaraSystem> BloodFX, TObjectPtr<AActor> Victim, TObjectPtr<AActor> Attacker)
+{
+	AActor* VictimActor = Victim.Get();
+	AActor* AttackerActor = Attacker.Get();
+	UNiagaraSystem* BloodSystem = BloodFX.Get();
+
+	if (!BloodSystem || !VictimActor || !AttackerActor) return;
 
 	const USL_GameUserSettings* GameUserSettings = USL_GameUserSettings::Get();
 
 	if (GameUserSettings && !GameUserSettings->GetShowBloodEffects()) return;
 
-	FVector Direction = (OwnerPawn->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal();
+	FVector Direction = (AttackerActor->GetActorLocation() - VictimActor->GetActorLocation()).GetSafeNormal();
 
 	if (Direction.IsNearlyZero())
 	{
-		Direction = -Target->GetActorForwardVector();
+		Direction = -VictimActor->GetActorForwardVector();
 	}
 
-	FVector ImpactPoint = Target->GetActorLocation();
+	FVector ImpactPoint = VictimActor->GetActorLocation();
 
-	if (const ACharacter* TargetCharacter = Cast<ACharacter>(Target))
+	if (const ACharacter* VictimCharacter = Cast<ACharacter>(VictimActor))
 	{
-		if (const UCapsuleComponent* Capsule = TargetCharacter->GetCapsuleComponent())
+		if (const UCapsuleComponent* Capsule = VictimCharacter->GetCapsuleComponent())
 		{
 			ImpactPoint += Direction * Capsule->GetScaledCapsuleRadius();
 		}
@@ -63,7 +74,7 @@ void USL_PlayerCombatComponent::SpawnHitBloodEffect(TObjectPtr<AActor> TargetAct
 
 	UNiagaraFunctionLibrary::SpawnSystemAtLocation(
 		GetWorld(),
-		BloodHitFX,
+		BloodSystem,
 		ImpactPoint,
 		(-Direction).Rotation()
 	);
